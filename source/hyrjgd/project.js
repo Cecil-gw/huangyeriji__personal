@@ -43,63 +43,6 @@ if (slots instanceof Array) for (var i = 0; i < slots.length; i++) if (slots[i] 
 return count;
 };
 
-window.__placeSpeedBtn = function() {
-try {
- if (!window.cc || !window.dy || !dy.theRoot || !dy.theRoot.node || !dy.theRoot.node.parent) return false;
- var root = dy.theRoot.node.parent;
- var panel = root.getChildByName && root.getChildByName("MOD_LOG_NODE");
- var parentNode = panel || root;
- var old = parentNode.getChildByName && parentNode.getChildByName("MOD_SPEED_BTN");
- if (old) return true;
- var vw = cc.view.getVisibleSize();
- var w = vw.width || 720;
- var h = vw.height || 1280;
- var btn = new cc.Node("MOD_SPEED_BTN");
- btn.anchorX = 0.5;
- btn.anchorY = 0.5;
- btn.zIndex = 99999;
- parentNode.addChild(btn);
- btn.setPosition(panel ? cc.p(w - 54, -50) : cc.p(w - 54, h - 54));
- btn.setContentSize(96, 96);
- var g = btn.addComponent(cc.Graphics);
- g.fillColor = cc.color(0, 0, 0, 175);
- g.circle(0, 0, 38); g.fill();
- g.strokeColor = cc.color(255, 90, 90, 255); g.lineWidth = 3; g.circle(0, 0, 38); g.stroke();
- var bl = btn.addComponent(cc.Label);
- bl.fontSize = 24; bl.string = "x1"; bl.verticalAlign = 1;
- bl.color = cc.color(255, 90, 90);
- try {
-  var sp = btn.addComponent(cc.Sprite);
-  dy.loader.setSpriteFrame(sp, "Texture/MOD/speed_icon", function(err) {
-   window.__showMsg && window.__showMsg("speed icon " + (err ? "ERR: " + err : "OK"));
-   if (!err && bl) bl.node.active = false;
-  });
- } catch (eI) { window.__showMsg && window.__showMsg("speed icon EX: " + eI); }
- btn.on(cc.Node.EventType.TOUCH_START, function(touch) {
-  try {
-   var loc = btn.convertToNodeSpace(touch.getLocation());
-   if (loc.x >= -55 && loc.x <= 55 && loc.y >= -55 && loc.y <= 55) {
-    var speeds = [1, 2, 3];
-    window.__spd = ((window.__spd || 0) + 1) % 3;
-    var v = speeds[window.__spd];
-    cc.director.getScheduler().setTimeScale(v);
-    bl.string = "x" + v;
-    window.__showMsg && window.__showMsg("speed = x" + v);
-    return true;
-   }
-  } catch (eT) {}
-  return false;
- });
- window.__showMsg && window.__showMsg("speed btn placed on " + (panel ? "panel" : "root"));
- return true;
-} catch (e) { window.__showMsg && window.__showMsg("speed place ERR: " + e); return false; }
-};
-window.__speedPlaceTries = 0;
-window.__speedPlaceTimer = setInterval(function() {
- window.__speedPlaceTries++;
- if (window.__placeSpeedBtn && window.__placeSpeedBtn()) { clearInterval(window.__speedPlaceTimer); }
- else if (window.__speedPlaceTries > 200) { clearInterval(window.__speedPlaceTimer); }
-}, 500);
 
 window.__syncTalentFlags = function() {
 if (!HYData.core) return;
@@ -50649,6 +50592,94 @@ try {
   }
  }
 } catch (e6) {}
+try {
+ var __find = function(n, nm) {
+  if (n.name == nm) return n;
+  var cs = n.children || [];
+  for (var i = 0; i < cs.length; i++) { var r = __find(cs[i], nm); if (r) return r; }
+  return null;
+ };
+ var __tries = 0;
+ var __tryAttach = function() {
+  __tries++;
+  var __root = (window.dy && dy.theMainHeader && dy.theMainHeader.node) || null;
+  var __moon = __root ? __find(__root, "ItemTime") : null;
+  if (__moon && !__moon.getChildByName("MOD_SPEED_BTN")) {
+   var __b = new cc.Node("MOD_SPEED_BTN");
+   __moon.addChild(__b);
+   __b.setPosition(-12, (__moon.height || 40) / 2 + 19);
+   __b.setContentSize(100, 120);
+   var __sp = __b.addComponent(cc.Sprite);
+  var __lab = new cc.Node("lab"); __lab.parent = __b; var __lbl = __lab.addComponent(cc.Label); __lbl.fontSize = 22; __lbl.string = "\u52a0\u901f"; __lbl.color = cc.color(255, 60, 60);
+  try {
+   var __tryFileIcon = function() {
+    var __data = null;
+    try { __data = jsb.fileUtils.getDataFromFile("Res/Texture/Common/ageTip.png"); } catch (e1) {}
+    if (!__data) { try { __data = jsb.fileUtils.getDataFromFile("res/raw-assets/Res/Texture/Common/ageTip.png"); } catch (e2) {} }
+    if (__data) {
+     try { var __dst = jsb.fileUtils.getWritablePath() + "mod_speed_icon.png"; jsb.fileUtils.writeDataToFile(__data, __dst);
+      var __tex2 = cc.textureCache.addImage(__dst);
+      if (__tex2) { __sp.spriteFrame = new cc.SpriteFrame(__tex2); __lbl.node.active = false; jsb.fileUtils.writeStringToFile("icon ok file", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); return true; }
+     } catch (e3) {}
+    }
+    return false;
+   };
+   __tryFileIcon();
+  } catch (e4) {}
+   try {
+ var __useTex = function(tex) {
+  try { var sf = new cc.SpriteFrame(tex); __sp.spriteFrame = sf; jsb.fileUtils.writeStringToFile("icon ok tex", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e8) {}
+ };
+ cc.loader.loadRes("Texture/Common/ageTip", cc.Texture2D, function(eA, tA) {
+  if (!eA && tA) return __useTex(tA);
+  cc.loader.loadRes("Res/Texture/Common/ageTip", cc.Texture2D, function(eB, tB) {
+   if (!eB && tB) return __useTex(tB);
+   try { jsb.fileUtils.writeStringToFile("tex ERR A=" + eA + " B=" + eB, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e8) {}
+  });
+ });
+} catch (e0) { try { jsb.fileUtils.writeStringToFile("tex EX: " + e0, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e7) {} }
+   var __ls = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: false,
+    onTouchBegan: function(touch, ev) {
+     try { jsb.fileUtils.writeStringToFile("touch began", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e0) {}
+     try {
+      var __lc = __b.convertToNodeSpace(touch.getLocation());
+      if (__lc.x >= -50 && __lc.x <= 50 && __lc.y >= -28 && __lc.y <= 62) {
+       window.__spd = ((window.__spd || 0) + 1) % 3;
+       var __v = [1, 2, 3][window.__spd];
+       cc.director.getScheduler().setTimeScale(__v);
+       try { __b.stopAllActions(); __b.runAction(cc.sequence(cc.scaleTo(0.08, 0.85), cc.scaleTo(0.12, 1))); } catch (e) {}
+       try {
+        window.__spdScale = __v;
+        if (!window.__dtPatched && cc.director.calculateDeltaTime) {
+         window.__dtPatched = true;
+         var __odt = cc.director.calculateDeltaTime.bind(cc.director);
+         cc.director.calculateDeltaTime = function() { return __odt() * (window.__spdScale || 1); };
+        }
+        if (!window.__amPatched) {
+         var __am = cc.director.getActionManager && cc.director.getActionManager();
+         if (__am && __am.update) { window.__amPatched = true; var __ou = __am.update.bind(__am); __am.update = function(dt) { return __ou(dt * (window.__spdScale || 1)); }; }
+         var __anm = cc.director.getAnimationManager && cc.director.getAnimationManager();
+         if (__anm && __anm.update) { window.__anmPatched = true; var __anu = __anm.update.bind(__anm); __anm.update = function(dt) { return __anu(dt * (window.__spdScale || 1)); }; }
+        }
+       } catch (e5) {}
+       try { __lbl.node.active = true; __lbl.string = "x" + __v; try { dy.theRoot.scheduleOnce(function() { try { __lbl.node.active = false; } catch (e) {} }, 1.2); } catch (e) {} } catch (e) {}
+       try { jsb.fileUtils.writeStringToFile("touch spd=" + __v, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {}
+       try { if (window.HYCommon && HYCommon.toast) HYCommon.toast("\u52a0\u901f x" + __v, 1); } catch (e) {}
+       return true;
+      }
+     } catch (e) {}
+     return false;
+    }
+   });
+   cc.eventManager.addListener(__ls, __b);
+   try { jsb.fileUtils.writeStringToFile("attached try=" + __tries, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {}
+   return;
+  }
+  if (__tries < 40) { try { dy.theRoot.scheduleOnce(__tryAttach, 0.5); } catch (e) {} }
+ };
+ __tryAttach();
+} catch (err) { try { jsb.fileUtils.writeStringToFile("attach ERR: " + err, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {} }
+
 
 
 
@@ -52155,6 +52186,85 @@ try {
   }
  }
 } catch (e6) {}
+try {
+ var __root = (window.dy && dy.theMainHeader && dy.theMainHeader.node) || this.node;
+ var __find = function(n, nm) {
+  if (n.name == nm) return n;
+  var cs = n.children || [];
+  for (var i = 0; i < cs.length; i++) { var r = __find(cs[i], nm); if (r) return r; }
+  return null;
+ };
+ var __moon = __find(__root, "ItemTime");
+ if (__moon && !__moon.getChildByName("MOD_SPEED_BTN")) {
+  var __b = new cc.Node("MOD_SPEED_BTN");
+  __moon.addChild(__b);
+  __b.setPosition(-12, (__moon.height || 40) / 2 + 19);
+  __b.setContentSize(100, 120);
+  var __sp = __b.addComponent(cc.Sprite);
+  var __lab = new cc.Node("lab"); __lab.parent = __b; var __lbl = __lab.addComponent(cc.Label); __lbl.fontSize = 22; __lbl.string = "\u52a0\u901f"; __lbl.color = cc.color(255, 60, 60);
+  try {
+   var __tryFileIcon = function() {
+    var __data = null;
+    try { __data = jsb.fileUtils.getDataFromFile("Res/Texture/Common/ageTip.png"); } catch (e1) {}
+    if (!__data) { try { __data = jsb.fileUtils.getDataFromFile("res/raw-assets/Res/Texture/Common/ageTip.png"); } catch (e2) {} }
+    if (__data) {
+     try { var __dst = jsb.fileUtils.getWritablePath() + "mod_speed_icon.png"; jsb.fileUtils.writeDataToFile(__data, __dst);
+      var __tex2 = cc.textureCache.addImage(__dst);
+      if (__tex2) { __sp.spriteFrame = new cc.SpriteFrame(__tex2); __lbl.node.active = false; jsb.fileUtils.writeStringToFile("icon ok file", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); return true; }
+     } catch (e3) {}
+    }
+    return false;
+   };
+   __tryFileIcon();
+  } catch (e4) {}
+  try {
+ var __setIcon = function(sf) { try { __sp.spriteFrame = sf; jsb.fileUtils.writeStringToFile("icon ok", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e8) {} };
+ dy.loader.loadRes("Res/Texture/Common/ageTip", cc.SpriteFrame, function(eA, sfA) {
+  if (!eA && sfA) return __setIcon(sfA);
+  dy.loader.loadRes("Texture/Common/ageTip", cc.SpriteFrame, function(eB, sfB) {
+   if (!eB && sfB) return __setIcon(sfB);
+   try { jsb.fileUtils.writeStringToFile("icon ERR A=" + eA + " B=" + eB, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e8) {}
+  });
+ });
+} catch (e0) { try { jsb.fileUtils.writeStringToFile("icon EX: " + e0, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e7) {} }
+  var __ls = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: false,
+   onTouchBegan: function(touch, ev) {
+     try { jsb.fileUtils.writeStringToFile("touch began", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e0) {}
+    try {
+     var __lc = __b.convertToNodeSpace(touch.getLocation());
+     if (__lc.x >= -50 && __lc.x <= 50 && __lc.y >= -28 && __lc.y <= 62) {
+      window.__spd = ((window.__spd || 0) + 1) % 3;
+      var __v = [1, 2, 3][window.__spd];
+      cc.director.getScheduler().setTimeScale(__v);
+       try { __b.stopAllActions(); __b.runAction(cc.sequence(cc.scaleTo(0.08, 0.85), cc.scaleTo(0.12, 1))); } catch (e) {}
+       try {
+        window.__spdScale = __v;
+        if (!window.__dtPatched && cc.director.calculateDeltaTime) {
+         window.__dtPatched = true;
+         var __odt = cc.director.calculateDeltaTime.bind(cc.director);
+         cc.director.calculateDeltaTime = function() { return __odt() * (window.__spdScale || 1); };
+        }
+        if (!window.__amPatched) {
+         var __am = cc.director.getActionManager && cc.director.getActionManager();
+         if (__am && __am.update) { window.__amPatched = true; var __ou = __am.update.bind(__am); __am.update = function(dt) { return __ou(dt * (window.__spdScale || 1)); }; }
+         var __anm = cc.director.getAnimationManager && cc.director.getAnimationManager();
+         if (__anm && __anm.update) { window.__anmPatched = true; var __anu = __anm.update.bind(__anm); __anm.update = function(dt) { return __anu(dt * (window.__spdScale || 1)); }; }
+        }
+       } catch (e5) {}
+      try { __lbl.node.active = true; __lbl.string = "x" + __v; try { dy.theRoot.scheduleOnce(function() { try { __lbl.node.active = false; } catch (e) {} }, 1.2); } catch (e) {} } catch (e) {}
+       try { jsb.fileUtils.writeStringToFile("touch spd=" + __v, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {}
+       try { if (window.HYCommon && HYCommon.toast) HYCommon.toast("\u52a0\u901f x" + __v, 1); } catch (e) {}
+      return true;
+     }
+    } catch (e) {}
+    return false;
+   }
+  });
+  cc.eventManager.addListener(__ls, __b);
+  try { jsb.fileUtils.writeStringToFile("attached to ItemInsomnia", "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {}
+ }
+} catch (err) { try { jsb.fileUtils.writeStringToFile("moon attach ERR: " + err, "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e) {} }
+
 
 
 

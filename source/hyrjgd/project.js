@@ -1,4 +1,9 @@
 
+window.__modMailStore = window.__modMailStore || [];
+try {
+var __savedModMail = cc.sys.localStorage.getItem("MOD_MAIL_STORE");
+if (__savedModMail) window.__modMailStore = JSON.parse(__savedModMail) || [];
+} catch (e) {}
 window.__modRoute = function(cb, params, url) {
   var u = url || "";
   var off = function(r) { setTimeout(function() { cb && cb(null, r); }, 0); };
@@ -11,10 +16,44 @@ window.__modRoute = function(cb, params, url) {
   if (u.indexOf("savelastwords") >= 0 || u.indexOf("likelastwords") >= 0) return off({ errorCode: 0, errorMsg: "", data: {} });
   if (u.indexOf("listlastwordsrank") >= 0) return off({ errorCode: 0, errorMsg: "", data: [] });
   if (u.indexOf("listlastwords") >= 0) return off({ errorCode: 0, errorMsg: "", data: [{ id: "MOD_LAST_WORD", nick: "无名氏", words: "如果你还能看见这段话，替我把火守住。", likes: 12, time: "2026-12-12 00:00" }] });
-  if (u.indexOf("querymail") >= 0) return off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: [], goods_from_user: [] } });
+  if (u.indexOf("querymail") >= 0) {
+    try { if (dy && dy.http) dy.http.checkMailLegal = function() { return true; }; } catch (e) {}
+    return off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: window.__modMailStore || [], goods_from_user: [] } });
+  }
+  if (u.indexOf("updatemail") >= 0 || u.indexOf("updateallmail") >= 0 || u.indexOf("deletemail") >= 0) {
+    var modMailParams = params || {};
+    if (typeof modMailParams === "string") {
+      try { modMailParams = JSON.parse(modMailParams); } catch (e0) { modMailParams = {}; }
+    }
+    var modMailIds = modMailParams.id ? [String(modMailParams.id)] : [];
+    if (modMailParams.ids) modMailIds = String(modMailParams.ids).replace(/[()]/g, "").split(",");
+    for (var modMailIndex = window.__modMailStore.length - 1; modMailIndex >= 0; modMailIndex--) {
+      var modStoredMail = window.__modMailStore[modMailIndex];
+      if (modMailIds.indexOf(String(modStoredMail.id)) >= 0) {
+        if (u.indexOf("deletemail") >= 0) window.__modMailStore.splice(modMailIndex, 1);
+        else {
+          modStoredMail.is_receive = 1;
+          modStoredMail.is_open = 1;
+          modStoredMail.goods = null;
+          modStoredMail.coin = 0;
+        }
+      }
+    }
+    try { cc.sys.localStorage.setItem("MOD_MAIL_STORE", JSON.stringify(window.__modMailStore)); } catch (e3) {}
+    try { if (dy.cache && dy.cache.mailInfo) dy.cache.mailInfo.lastResp = null; } catch (e4) {}
+    return off({ errorCode: 0, errorMsg: "", data: {} });
+  }
   if (u.indexOf("matchService.do") >= 0) return off({});
   if (u.indexOf("/user/storydata") >= 0 || u.indexOf("/user/endlessdata") >= 0) return off({ errorCode: 0, errorMsg: "", data: { core0: "" } });
   if (u.indexOf("getTimestamp") >= 0 || u.indexOf("imestamp") >= 0) return off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
+  if (u.indexOf("/user/opentreasurebox") >= 0) {
+    var lotteryCount = 1;
+    var lotteryMatch = u.match(/[?&]count=(\d+)/);
+    if (lotteryMatch) lotteryCount = Math.max(1, Math.min(10, parseInt(lotteryMatch[1], 10) || 1));
+    var lotteryResult = [];
+    for (var lotteryIndex = 0; lotteryIndex < lotteryCount; lotteryIndex++) lotteryResult.push("4043");
+    return off({ errorCode: 0, errorMsg: "", data: { treasure_result: lotteryResult } });
+  }
   if (u.indexOf("getlogicurl") >= 0) return off({ errorCode: 0, errorMsg: "", data: "{\"ip\":\"127.0.0.1\",\"port\":\"80\",\"base\":\"Logic\"}" });
   if (u.indexOf("getregion") >= 0) return off({ errorCode: 0, errorMsg: "", data: { status: 0, id: "1", ip: "127.0.0.1", http: "80", https: "0", base: "Logic" } });
   if (u.indexOf("getservertimestamp") >= 0) return off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
@@ -81,7 +120,16 @@ if (changed) HYData.trySave();
 } catch (e) {}
 };
 
-window.__talentBoost = 5;
+window.__fixRoleVitals = function() {
+try {
+if (!HYData.core || !HYData.get("core.role.ID") || !window.HYPlayer) return;
+HYPlayer.resetAttr();
+if (HYPlayer._correctRoleState) HYPlayer._correctRoleState(!0);
+HYData.trySave();
+} catch (e) {}
+};
+
+window.__talentBoost = 1;
 window.__boostTalentEffect = function(val, depth) {
  if (depth > 5) return val;
  if (val instanceof Array) return val.map(function(v) { return window.__boostTalentEffect(v, depth + 1); });
@@ -4981,7 +5029,10 @@ if (__u.indexOf("saverelic") >= 0 || __u.indexOf("saverelicreply") >= 0) return 
 if (__u.indexOf("listrelicreply") >= 0) return __off({ errorCode: 0, errorMsg: "", data: [] });
 if (__u.indexOf("matchService.do") >= 0 || __u.indexOf("webgame138") >= 0) return __off({});
 if (__u.indexOf("challengeinfo") >= 0) return __off({ errorCode: 0, errorMsg: "", data: "1002,1004,1007,1010" });
-if (__u.indexOf("querymail1") >= 0 || __u.indexOf("querymail") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: [], goods_from_user: [] } });
+if (__u.indexOf("querymail1") >= 0 || __u.indexOf("querymail") >= 0) {
+try { if (dy && dy.http) dy.http.checkMailLegal = function() { return true; }; } catch (e) {}
+return __off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: window.__modMailStore || [], goods_from_user: [] } });
+}
 if (__u.indexOf("imestamp") >= 0) return __off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
 return __off({ errorCode: 0, errorMsg: "", data: {} });
 var o = cc.loader.getXMLHttpRequest();
@@ -12689,6 +12740,31 @@ dy.theRoot.node.parent.addChild(i);
 });
 },
 addMail: function(e, t, a, n, i, o, r, c, s, l, d, u) {
+if (window.__modMailStore) {
+var modMail = {
+id: "MOD_MAIL_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+title: e || "奖励",
+message: t || "",
+goods: a || "",
+to_user: o || dy.cache.uid,
+from_user: i || "MOD",
+createTime: Date.now(),
+deadline: Date.now() + 2592e6,
+coin: u || 0,
+type: c || "item",
+channel: s || "_",
+nick: r || "神秘人",
+is_receive: 0,
+is_open: 0,
+token: "MOD"
+};
+window.__modMailStore.unshift(modMail);
+try { cc.sys.localStorage.setItem("MOD_MAIL_STORE", JSON.stringify(window.__modMailStore)); } catch (e2) {}
+try { if (dy.cache && dy.cache.mailInfo) dy.cache.mailInfo.lastResp = null; } catch (e1) {}
+!d && HYCommon.toast(dy.i18n.t("S_200068"), 2);
+l && l("succ");
+return;
+}
 var _ = {
 title: e,
 message: t,
@@ -16062,6 +16138,7 @@ var S = e.life;
 e.life = y + e.life > HYData.get("core.role.7002") ? HYData.get("core.role.7002") : y + e.life;
 a.hp -= e.life - S;
 e.injury = .1 * y + .4 + e.injury > HYData.get("core.role.7046") ? HYData.get("core.role.7046") : .1 * y + .4 + e.injury;
+this._syncFightHud(e);
 c.desc = String.Format(dy.world_fight_desc_profile.vampire, {
 point: y
 });
@@ -16452,6 +16529,22 @@ e.push(o);
 }
 }
 },
+_syncFightHud: function(e) {
+try {
+var maxHp = HYData.get("core.role.7002") || 1;
+var maxTrauma = HYData.get("core.role.7046") || 100;
+dy.notify.post(dy.K_UPDATE_STATE, {
+ID: "7003",
+CUR: Math.max(0, Math.min(e.life, maxHp)),
+MAX: maxHp
+});
+dy.notify.post(dy.K_UPDATE_STATE, {
+ID: "7004",
+CUR: Math.max(0, Math.min(e.injury, maxTrauma)),
+MAX: maxTrauma
+});
+} catch (err) {}
+},
 _fightMonsterAtk: function(e, t, a, n, i) {
 var o = n[i];
 if (1 != o.state) return !1;
@@ -16460,6 +16553,7 @@ e.poisoned -= 1;
 var r = e.poisoned_hurt;
 e.life -= r;
 a.hp += r;
+this._syncFightHud(e);
 (_ = {}).type = "player_poisoned_atk";
 _.value = r;
 _.desc = String.Format(dy.world_fight_desc_profile.player_poisoned_atk, {
@@ -16606,6 +16700,7 @@ a.hp += h;
 a.times += 1;
 e.life -= h;
 e.injury -= .1 * h + .4;
+this._syncFightHud(e);
 if (this._fightPlayerDeath(e)) {
 (_ = {}).desc = dy.world_fight_desc_profile.death;
 _.desc = _.desc.replace("{monster_name}", o.NAME[dy.cache.language]);
@@ -16692,6 +16787,7 @@ a.hp += _;
 a.times += 1;
 e.life -= _;
 e.injury -= .1 * _ + .4;
+this._syncFightHud(e);
 if (this._fightPlayerDeath(e)) {
 (r = {}).desc = dy.world_fight_desc_profile.death;
 r.desc = r.desc.replace("{monster_name}", o.NAME[dy.cache.language]);
@@ -18668,6 +18764,7 @@ HYEquip.dropItem(n);
 HYBag.putOut(n);
 }
 }
+this._correctRoleState(!0);
 HYData.clear("core.fightCache");
 }
 },
@@ -22275,6 +22372,7 @@ a.hp += i;
 a.times += 1;
 e.life -= i;
 e.injury -= o;
+this._syncFightHud(e);
 if (this._fightPlayerDeath(e)) {
 var r = {};
 r.desc = dy.i18n.t("S_319");
@@ -22687,6 +22785,7 @@ a.hp += l;
 a.times += 1;
 e.life -= l;
 e.injury -= .1 * l + .4;
+this._syncFightHud(e);
 if (this._fightPlayerDeath(e)) {
 (s = {}).desc = dy.world_fight_desc_profile.death;
 s.desc = s.desc.replace("{monster_name}", c.NAME[dy.cache.language]);
@@ -22718,9 +22817,6 @@ return t;
 onFightEnd: function() {
 var e = HYData.get("core.fightCache");
 if (e) {
-e.hp = 0;
-e.times = 0;
-HYData.set("core.fightCache", e);
 HYCommon.updateStat(dy.K_STAT_KILL_MONSTER, e.mcount);
 HYPlayer.updateFightCache();
 }
@@ -23360,7 +23456,7 @@ properties: {},
 heroMove: function(e, t) {
 if (!dy.config.PLAYER_TURN) return !1;
 if (!this.canWalk(this.node.getPositionX() + e, this.node.getPositionY() + t)) return !1;
-var a = cc.moveTo(.1, cc.p(this.node.getPositionX() + e, this.node.getPositionY() + t));
+var a = cc.moveTo(.1 / (window.__spdScale || 1), cc.p(this.node.getPositionX() + e, this.node.getPositionY() + t));
 this.node.runAction(a);
 return !0;
 },
@@ -40153,6 +40249,14 @@ var e = this;
 e.schedule(dy.utils.delegate(e, e._updateForLimitDiscount), 1);
 e.btnLimitDiscount.node.active = !1;
 e._resetLayout();
+window.__fixRoleVitals && window.__fixRoleVitals();
+if (!e.__modStrategyTicker) {
+e.__modStrategyTicker = !0;
+e.schedule(function() {
+window.__makeStrategyBtn && window.__makeStrategyBtn();
+}, .5);
+}
+window.__makeStrategyBtn && window.__makeStrategyBtn();
 e._checkColoredEggs();
 },
 getGuidePos: function(e) {
@@ -49711,7 +49815,7 @@ onSlider: function() {
 var e = this, t = e.curDiff, a = e.pfDifficulty[t];
 a && e.layDayEffect(a.theme);
 e.labMode.string = dy.i18n.t("S_400058") + e.curDiff;
-var n = 2 * ~~((t + 1) / 2) - 2;
+var n = 0;
 if (~~HYData.get("base.challenge.fleeDiff") < n) {
 HYCommon.toast(String.format(dy.i18n.t("S_400054"), n), 1.5);
 e.btnOk.interactable = !1;
@@ -50682,9 +50786,9 @@ try {
      try {
       var __lc = __b.convertToNodeSpace(touch.getLocation());
       if (__lc.x >= -50 && __lc.x <= 50 && __lc.y >= -28 && __lc.y <= 62) {
-       window.__spd = ((window.__spd || 0) + 1) % 3;
-       var __v = [1, 2, 3][window.__spd];
-       cc.director.getScheduler().setTimeScale(__v);
+       window.__spd = ((window.__spd || 0) + 1) % 5;
+       var __v = [1, 2, 3, 4, 5][window.__spd];
+       window.__applySpeedScale ? window.__applySpeedScale(__v) : cc.director.getScheduler().setTimeScale(__v);
        try { __b.stopAllActions(); __b.runAction(cc.sequence(cc.scaleTo(0.08, 0.85), cc.scaleTo(0.12, 1))); } catch (e) {}
        try {
         window.__spdScale = __v;
@@ -52271,9 +52375,9 @@ try {
     try {
      var __lc = __b.convertToNodeSpace(touch.getLocation());
      if (__lc.x >= -50 && __lc.x <= 50 && __lc.y >= -28 && __lc.y <= 62) {
-      window.__spd = ((window.__spd || 0) + 1) % 3;
-      var __v = [1, 2, 3][window.__spd];
-      cc.director.getScheduler().setTimeScale(__v);
+      window.__spd = ((window.__spd || 0) + 1) % 5;
+      var __v = [1, 2, 3, 4, 5][window.__spd];
+      window.__applySpeedScale ? window.__applySpeedScale(__v) : cc.director.getScheduler().setTimeScale(__v);
        try { __b.stopAllActions(); __b.runAction(cc.sequence(cc.scaleTo(0.08, 0.85), cc.scaleTo(0.12, 1))); } catch (e) {}
        try {
         window.__spdScale = __v;
@@ -54103,10 +54207,11 @@ return;
 }
 }
 var o = t.sprPlayer.node.getPosition(), l = i[t.moveEndPot].p, d = cc.p(0, 0);
-d.x = t.moveDir.x * t.moveSpd * e + o.x;
-d.y = t.moveDir.y * t.moveSpd * e + o.y;
+var __moveScale = window.__spdScale || 1;
+d.x = t.moveDir.x * t.moveSpd * e * __moveScale + o.x;
+d.y = t.moveDir.y * t.moveSpd * e * __moveScale + o.y;
 var u = cc.pNormalize(cc.pSub(l, d));
-t.mTimeForMove = t.mTimeForMove + e;
+t.mTimeForMove = t.mTimeForMove + e * __moveScale;
 if (u.x > 0 == t.moveDir.x > 0 && u.y > 0 == t.moveDir.y > 0) {
 t.sprPlayer.node.setPosition(d);
 if (t.mTimeForMove > 1.5) {

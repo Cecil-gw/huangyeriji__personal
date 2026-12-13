@@ -57,6 +57,42 @@ counts[id] = (counts[id] || 0) + 1;
 for (var n = 2000; n <= 2023; n++) HYData.set("core.talent." + n, counts[n + ""] || 0);
 };
 
+window.__maxRoleTechLevels = function() {
+try {
+var roles = dy.profile.getAll("Profiles/tech_role") || {};
+var technology = dy.profile.getAll("Profiles/technology") || {};
+var maxLevel = {};
+for (var key in technology) {
+var product = technology[key] && technology[key].productId;
+if (product != null) maxLevel[product] = (maxLevel[product] || 0) + 1;
+}
+var changed = false;
+for (var roleId in roles) {
+var techList = (roles[roleId] && roles[roleId].techList) || [];
+for (var i = 0; i < techList.length; i++) {
+var techId = techList[i] + "";
+if (maxLevel[techId] && ~~HYData.get("base.technology.skin." + techId) < maxLevel[techId]) {
+HYData.set("base.technology.skin." + techId, maxLevel[techId]);
+changed = true;
+}
+}
+}
+if (changed) HYData.trySave();
+} catch (e) {}
+};
+
+window.__talentBoost = 5;
+window.__boostTalentEffect = function(val, depth) {
+ if (depth > 5) return val;
+ if (val instanceof Array) return val.map(function(v) { return window.__boostTalentEffect(v, depth + 1); });
+ if (val && typeof val === "object") {
+  var o = {};
+  for (var k in val) o[k] = window.__boostTalentEffect(val[k], depth + 1);
+  return o;
+ }
+ return typeof val === "number" ? val * window.__talentBoost : val;
+};
+
 require = function e(t, a, n) {
 function i(r, c) {
 if (!a[r]) {
@@ -21099,7 +21135,7 @@ return o;
 }
 return "number" == typeof v ? v * count : v;
 };
-return scale(effect);
+return window.__boostTalentEffect ? window.__boostTalentEffect(scale(effect), 0) : scale(effect);
 }), i);
 window.HYTechnology = o;
 cc._RF.pop();
@@ -48137,6 +48173,7 @@ this.nodBg.active = !t;
 this.nodTitle.active = !t;
 this.nodCoin2.active = 0;
 this.mTechProfile = dy.profile.getAll("Profiles/technology");
+window.__maxRoleTechLevels && window.__maxRoleTechLevels();
 e._getMaxStep();
 e.node.on(cc.Node.EventType.TOUCH_START, function() {
 e.nodFilter.active = 0;
@@ -50563,6 +50600,7 @@ HYData.get("base.monthcard.ddl") && e._mailMonthCard();
 HYCommon.hideGame(this);
 HYCommon.showGame(this);
 window.__showMsg && window.__showMsg("World.onLoad done");
+window.__maxRoleTechLevels && window.__maxRoleTechLevels();
 try {
  for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
  for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);

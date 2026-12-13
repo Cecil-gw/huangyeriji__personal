@@ -1,3 +1,60 @@
+
+window.__modRoute = function(cb, params, url) {
+  var u = url || "";
+  var off = function(r) { setTimeout(function() { cb && cb(null, r); }, 0); };
+  if (u.indexOf("checkupdate") >= 0 || u.indexOf("checkUpdate") >= 0) return off({ errorCode: 0, errorMsg: "", data: { event: "0", ver: "" } });
+  if (u.indexOf("/account/dylogin") >= 0) return off({ errorCode: 0, errorMsg: "", data: { regions: [{ id: 1, status: 0, ip: "127.0.0.1", port: "80", base: "Logic" }], account: { username: "local", password: "local", accountId: "LOCAL" } } });
+  if (u.indexOf("/account/login") >= 0) return off({ errorCode: 0, errorMsg: "", data: { uid: "LOCAL", token: "local", openId: "mod", accountId: "LOCAL", nick: "MOD", qq: "", invalid: 0, isCDKeyShow: "0", openComment: 0, adCount: [], adCoinData: [], adEgg: [], limitDiscount: "", noPay: 1, baseData: {}, coreData: ["", ""], sign1: "", real_name_verify: 0 } });
+  if (u.indexOf("logindebug") >= 0) return off({ errorCode: 0, errorMsg: "", data: { uid: "LOCAL", token: "local", openId: "mod", accountId: "LOCAL", nick: "MOD", qq: "", invalid: 0, isCDKeyShow: "0", openComment: 0, adCount: [], adCoinData: [], adEgg: [], limitDiscount: "", noPay: 1, baseData: {}, coreData: ["", ""], sign1: "", real_name_verify: 0 } });
+  if (u.indexOf("challengeinfo") >= 0) return off({ errorCode: 0, errorMsg: "", data: "1002,1004,1007,1010" });
+  if (u.indexOf("meetlastwords") >= 0) return off({ errorCode: 0, errorMsg: "", data: [{ id: "MOD_LAST_WORD", nick: "无名氏", words: "如果你还能看见这段话，替我把火守住。", likes: 12, time: "2026-12-12 00:00" }] });
+  if (u.indexOf("savelastwords") >= 0 || u.indexOf("likelastwords") >= 0) return off({ errorCode: 0, errorMsg: "", data: {} });
+  if (u.indexOf("listlastwordsrank") >= 0) return off({ errorCode: 0, errorMsg: "", data: [] });
+  if (u.indexOf("listlastwords") >= 0) return off({ errorCode: 0, errorMsg: "", data: [{ id: "MOD_LAST_WORD", nick: "无名氏", words: "如果你还能看见这段话，替我把火守住。", likes: 12, time: "2026-12-12 00:00" }] });
+  if (u.indexOf("querymail") >= 0) return off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: [], goods_from_user: [] } });
+  if (u.indexOf("matchService.do") >= 0) return off({});
+  if (u.indexOf("/user/storydata") >= 0 || u.indexOf("/user/endlessdata") >= 0) return off({ errorCode: 0, errorMsg: "", data: { core0: "" } });
+  if (u.indexOf("getTimestamp") >= 0 || u.indexOf("imestamp") >= 0) return off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
+  if (u.indexOf("getlogicurl") >= 0) return off({ errorCode: 0, errorMsg: "", data: "{\"ip\":\"127.0.0.1\",\"port\":\"80\",\"base\":\"Logic\"}" });
+  if (u.indexOf("getregion") >= 0) return off({ errorCode: 0, errorMsg: "", data: { status: 0, id: "1", ip: "127.0.0.1", http: "80", https: "0", base: "Logic" } });
+  if (u.indexOf("getservertimestamp") >= 0) return off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
+  if (u.indexOf("activityinfo") >= 0) return off({ errorCode: 0, errorMsg: "", data: {} });
+  if (u.indexOf("getgift") >= 0) return off({ errorCode: 0, errorMsg: "", data: [] });
+  if (u.indexOf("listnotice") >= 0) return off({ errorCode: 0, errorMsg: "", data: [] });
+  if (u.indexOf("checkIdentity") >= 0 || u.indexOf("identity_check") >= 0 || u.indexOf("identity_auth") >= 0) return off({ errorCode: 0, errorMsg: "", data: { status: 0 } });
+  if (u.indexOf("heartbeat") >= 0) return off({ errorCode: 0, errorMsg: "" });
+  return off({ errorCode: 0, errorMsg: "", data: {} });
+};
+window.__modLoadScene = function(name, cb, unloadCb) {
+window.__showMsg && window.__showMsg("loadScene: " + name);
+var result = cc.director["loadScene"](name, function(err) {
+window.__showMsg && window.__showMsg(err ? "scene ERR: " + name + " [" + (err.message || err) + "]" : "scene OK: " + name);
+cb && cb(err);
+}, unloadCb);
+if (result === false) window.__showMsg && window.__showMsg("scene ERR: " + name);
+return result;
+};
+window.__getTalentCount = function(id) {
+var key = id + "", count = 0, groups = HYData.get("core.talents") || {};
+for (var type in groups) {
+var slots = groups[type];
+if (slots instanceof Array) for (var i = 0; i < slots.length; i++) if (slots[i] + "" === key) count++;
+}
+return count;
+};
+window.__syncTalentFlags = function() {
+if (!HYData.core) return;
+var counts = {}, groups = HYData.get("core.talents") || {};
+for (var type in groups) {
+var slots = groups[type];
+if (slots instanceof Array) for (var i = 0; i < slots.length; i++) {
+var id = slots[i] + "";
+counts[id] = (counts[id] || 0) + 1;
+}
+}
+for (var n = 2000; n <= 2023; n++) HYData.set("core.talent." + n, counts[n + ""] || 0);
+};
+
 require = function e(t, a, n) {
 function i(r, c) {
 if (!a[r]) {
@@ -1054,7 +1111,7 @@ if (t == dy.K_BAG_SEL_EQUIP) n.changeEquip(a); else if (t == dy.K_SELECT_TALENT_
 n.sprTalentChosen.node.active = !0;
 n.sprTalentChosen.node.x = a.x;
 n.sprTalentChosen.node.y = a.y;
-2e3 == a.tid && n._onTalentChosen(a.talentType, a.talentIdx);
+n._onTalentChosen(a.talentType, a.talentIdx);
 } else t == dy.K_REFRESH_BAG && n.init();
 },
 _onTalentChosen: function(e, t) {
@@ -1556,6 +1613,11 @@ dy.http.tryLogin(dy.utils.delegate(n, n.onLoginComplete));
 a.data && a.data.uid && (dy.cache.uid = a.data.uid);
 if (0 == a.errorCode) {
 var i = function() {
+try {
+var sb = dy.stat.get("MOD_SAVE_BASE", ""), sc = dy.stat.get("MOD_SAVE_CORE", "");
+if (sb) a.data.baseData = JSON.parse(sb);
+if (sc) a.data.coreData = JSON.parse(sc);
+} catch (e9) {}
 dy.cache.token = a.data.token;
 dy.cache.openId = a.data.openId;
 dy.cache.accountId = a.data.accountId;
@@ -1591,7 +1653,7 @@ dy.cache.realNameVerify = ~~(a.data.real_name_verify || 0);
 dy.cache.tickForAuth = a.time || new Date().getTime();
 dy.utils.isDySdk() || (dy.cache.realNameVerify = 0);
 dy.cache.robotOnline = 0 == (a.data.robotOffline || 0);
-if (dy.utils.genSign(JSON.stringify(a.data.baseData) + (a.data.coreData[0] || "")) == a.data.sign1) {
+if (a.data && a.data.coreData) {
 HYData.base = a.data.baseData;
 HYData.base.shop = HYData.base.shop || {};
 HYData.base.circle = HYData.base.circle || 0;
@@ -2499,7 +2561,6 @@ window.DYADMgr_HTML && window.DYADMgr_HTML.init(n, a));
 },
 canShow: function(e, t) {
 if (!this._checkAdTypeValid(e)) return !1;
-if (e != dy.ad.AD_REWARD) return !1;
 var a = "";
 if (cc.sys.isNative) {
 if (e != dy.ad.AD_REWARD && e != dy.ad.AD_NATIVE) return !0;
@@ -3682,7 +3743,7 @@ window.dy = window.dy || {};
 a.init = function() {
 dy.http = u;
 };
-var n = [ "http://entrance1.xxxy.dayukeji.com/Entrance/entrance/info" ], i = "", o = "", r = "", c = "", s = "", l = "", d = "apsdfAJOJ(#@&($0809283JLJOOJ", u = {
+var n = [ "http://entrance1.127.0.0.1/Entrance/entrance/info" ], i = "", o = "", r = "", c = "", s = "", l = "", d = "apsdfAJOJ(#@&($0809283JLJOOJ", u = {
 isValidServer: function(e) {
 var t = JSON.parse(dy.stat.get(dykey.kInvalidServer, "{}"));
 if (t[e] && t[e] > dy.utils.currentTick() - 36e5) return !1;
@@ -3740,37 +3801,25 @@ e && e(t, a);
 }, a, t, "GET");
 },
 tryLogin: function(e) {
-e && e(null, { errorCode: 0, errorMsg: "", data: { uid: "LOCAL", token: "local", openId: "mod", accountId: "LOCAL", nick: "MOD", qq: "", invalid: 0, isCDKeyShow: "0", openComment: 0, adCount: [], adCoinData: [], adEgg: [], limitDiscount: "", noPay: 1, baseData: {}, coreData: ["", ""], sign1: "", real_name_verify: 0 } });
-return;
 var t = this;
-dy.login.login(null, function(a) {
+dy.cache.nick = "玩家";
+i = "http://127.0.0.1:80/Logic";
+r = "http://127.0.0.1:80/Logic";
+l = "http://127.0.0.1:80/Logic";
+o = "http://127.0.0.1:80/Logic";
+c = 1;
+dy.stat.set(dykey.kUserPass, "local");
+dy.stat.set(dykey.kUserName, "local");
+var onSdkLogin = function(a) {
 if (a.event == dy.login.EVENT_LOGIN_SUCC) {
-dy.cache.nick = a.param.id;
+dy.cache.nick = a.param.id || "LOCAL";
 dy.http.logLoginTime("login_time_4");
 t.dylogin(function(a, n) {
 if (a) {
 var i = HYCommon.getError("4013");
-HYCommon.alert(i.TITLE, i.MSG, i.NEXT, function() {
-t.tryLogin(e);
-});
+HYCommon.alert(i.TITLE, i.MSG, i.NEXT, function() { t.tryLogin(e); });
 } else if (0 == n.errorCode) {
-var o, s = n.data.regions;
-for (var l in s) {
-o = s[l];
-break;
-}
-if (1 == o.status) {
-HYCommon.alert(dy.i18n.t("S_633"), String.format(dy.i18n.t("S_634"), o.id), dy.i18n.t("S_635"), function() {
-dy.utils.tryQuit(!0);
-});
-return;
-}
-if (2 == o.status) {
-HYCommon.alert("公告", "根据国务院公告，2020年4月4日为全国哀悼日。游戏将于该日10:00-24:00暂停关闭游戏服务，和所有玩家一起表达对抗击新冠肺炎疫情斗争牺牲烈士和逝世同胞的深切哀悼。凛冬已过，万物复苏，愿天下再无灾难。人民英雄永垂不朽！", dy.i18n.t("S_635"), function() {
-dy.utils.tryQuit(!0);
-});
-return;
-}
+var o = n.data.regions[0];
 r = String.format("http://{0}:{1}/{2}", o.ip, o.port, o.base);
 window.h5 && window.h5.setLogicUrl && window.h5.setLogicUrl(r);
 dy.cache.updateBase = o.base;
@@ -3778,31 +3827,29 @@ c = o.id;
 var d = n.data.account;
 dy.stat.set(dykey.kUserPass, d.password);
 dy.stat.set(dykey.kUserName, d.username);
-var u = dy.utils.getParam("icon", "");
 dy.cache.accountId = d.accountId;
-if ("000066" == dy.utils.channel()) {
-var _ = n.data.adult || 409;
-dy.cache.adult = 407 == _ ? 1 : 408 == _ ? 0 : -1;
-dy.cache.age = n.data.age || 0;
-}
 dy.http.logLoginTime("login_time_5");
-t.login(e, d.accountId, dy.cache.nick, u, d.username);
-} else HYCommon.alert(dy.i18n.t("S_636"), n.errorMsg, dy.i18n.t("S_637"), function() {
-t.tryLogin(e);
-});
+t.login(e, d.accountId, dy.cache.nick, "", d.username);
+} else {
+HYCommon.alert(dy.i18n.t("S_636"), n.errorMsg, dy.i18n.t("S_637"), function() { t.tryLogin(e); });
+}
 }, a.param.id, a.param.token, a.param.name, a.param.param);
 } else {
 var n = HYCommon.getError("4012");
-a.param && "authFail" == a.param.reason && (n = {
-TITLE: "提示",
-MSG: "根据国家相关规定，实名认证后方可进入游戏。",
-NEXT: "确定"
-});
-HYCommon.alert(n.TITLE, n.MSG, n.NEXT, function() {
-t.tryLogin(e);
-});
+HYCommon.alert(n.TITLE, n.MSG, n.NEXT, function() { t.tryLogin(e); });
 }
-});
+};
+try {
+window.__showMsg && window.__showMsg("LOGIN 1/3 local SDK");
+dy.login.login = function(opts, cb) {
+dy.theRoot.scheduleOnce(function() {
+cb && cb({ event: dy.login.EVENT_LOGIN_SUCC, param: { id: "LOCAL", token: "local", name: "local", param: "" } });
+}, .05);
+};
+dy.login.login(null, onSdkLogin);
+} catch (err) {
+onSdkLogin({ event: dy.login.EVENT_LOGIN_FAIL, param: { reason: "local" } });
+}
 },
 cdkey: function(e, t) {
 var a = i + "/account/drawgift", n = {};
@@ -4199,7 +4246,7 @@ t.channel = dy.utils.channel();
 t.accountId = dy.cache.accountId;
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "https://hyqsserver1.dayukeji.com:11004/Logic/user/recordillegal", "POST");
+}, t, "https://127.0.0.1:11004/Logic/user/recordillegal", "POST");
 },
 getLottery: function(e, t, a, n) {
 var i = r + "/user/opentreasurebox", o = {};
@@ -4249,13 +4296,13 @@ uid: e
 };
 this._requestCommon(function(e, t) {
 a && a(e, t);
-}, n, "https://hyqsserver1.dayukeji.com:11004/Logic/user/getlogicurl", "GET");
+}, n, "https://127.0.0.1:11004/Logic/user/getlogicurl", "GET");
 },
 getGift: function(e) {
 var t = {};
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "http://hyqsserver1.dayukeji.com:11003/Logic/user/getgift", "POST");
+}, t, "http://127.0.0.1:11003/Logic/user/getgift", "POST");
 },
 listFriendRank: function(e) {
 var t = r + "/user/listfriendrank", a = {};
@@ -4415,7 +4462,7 @@ if (r.length > 1) for (var c = Number(r[0]); c <= Number(r[1]); c++) i = i.subst
 }
 e && e(!1, i);
 } else e && e(!0, i);
-}, i, "https://wo.webgame138.com/test/matchService.do", "GET");
+}, i, "https://127.0.0.1/test/matchService.do", "GET");
 } else {
 HYCommon.toast(dy.i18n.t("S_737"), 1);
 e && e(!1, t);
@@ -4587,7 +4634,7 @@ time: Date.now(),
 asset: t,
 msg: a
 };
-this._requestCommon(null, n, "http://stest.xxxy.dayukeji.com:7403/Logic/user/hotfixpoint", "GET");
+this._requestCommon(null, n, "http://stest.127.0.0.1:7403/Logic/user/hotfixpoint", "GET");
 },
 checkCheater: function(e, t) {
 var a = r + "/user/checkcheater";
@@ -4601,7 +4648,7 @@ var i = String.format("&uid={0}&accountId={1}&channel={2}&reason={3}&param={4}",
 n.sign = dy.crypto.md5.hex_md5(dy.config.LOG_SECRET + i);
 this._requestCommon(function(e, t) {
 a && a(e, t);
-}, n, "http://stest.xxxy.dayukeji.com:14082/log_report/log", "GET");
+}, n, "http://stest.127.0.0.1:14082/log_report/log", "GET");
 },
 logErrorData: function(e, t, a) {
 var n = {};
@@ -4609,7 +4656,7 @@ n.reason = e;
 n.data = t;
 this._requestCommon(function(e, t) {
 a && a(e, t);
-}, n, "http://tool.dayukeji.com/zjz/2301/insertData", "POST");
+}, n, "http://127.0.0.1/zjz/2301/insertData", "POST");
 },
 addMail: function(e, t) {
 var a = this, n = e.channel;
@@ -4719,13 +4766,13 @@ nick: dy.cache.nick
 };
 this._requestCommon(function(e, t) {
 i && i(e, t);
-}, o, "https://hyqsserver1.dayukeji.com:11004/Logic/user/recorduserinfo", "GET");
+}, o, "https://127.0.0.1:11004/Logic/user/recorduserinfo", "GET");
 },
 activityInfo: function(e) {
 var t = {};
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "https://hyqsserver1.dayukeji.com:11004/Logic/user/activityinfo", "GET");
+}, t, "https://127.0.0.1:11004/Logic/user/activityinfo", "GET");
 },
 loginNotify: function(e) {
 var t = r + "/user/login_notify", a = {
@@ -4760,7 +4807,7 @@ game_id: dy.utils.gameId()
 };
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, n, "http://server1.xxxy.dayukeji.com:22000/check/identity_auth/identity_check", "GET");
+}, n, "http://server1.127.0.0.1:22000/check/identity_auth/identity_check", "GET");
 },
 idGameTime: function(e) {
 var t = {
@@ -4768,7 +4815,7 @@ id: dy.cache.identity
 };
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "http://server1.xxxy.dayukeji.com:22000/check/identity_auth/game_time", "GET");
+}, t, "http://server1.127.0.0.1:22000/check/identity_auth/game_time", "GET");
 },
 checkUserAuthOld: function(e, t, a) {
 var n = {
@@ -4777,7 +4824,7 @@ id: a
 };
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, n, "https://hyqsserver1.dayukeji.com:11004/Logic/user/checkIdentity", "GET");
+}, n, "https://127.0.0.1:11004/Logic/user/checkIdentity", "GET");
 },
 logItemUse: function(e, t) {
 var a = r + "/user/logitemuse", n = {
@@ -4795,7 +4842,7 @@ account: dy.cache.accountId
 };
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "http://dyquery.dayukeji.com:11000/check_relate_user", "GET");
+}, t, "http://127.0.0.1:11000/check_relate_user", "GET");
 },
 getLinkageForHYRJ: function(e) {
 var t = {
@@ -4805,7 +4852,7 @@ account: dy.cache.accountId
 };
 this._requestCommon(function(t, a) {
 e && e(t, a);
-}, t, "http://dyquery.dayukeji.com:11000/check_relate_user", "GET");
+}, t, "http://127.0.0.1:11000/check_relate_user", "GET");
 },
 challengeinfo: function(e) {
 var t = r + "/user/challengeinfo", a = {};
@@ -4852,13 +4899,13 @@ o.param2 = n || "";
 o.param3 = i || "";
 this._requestCommon(function(e, a) {
 t && t(e, a);
-}, o, "https://stest.dayukeji.com:7409/Logic/user/clientlog", "POST");
+}, o, "https://127.0.0.1:7409/Logic/user/clientlog", "POST");
 },
 queryUserNick: function(e, t) {
 var a = {
 queryUid: e
 };
-this._requestCommon(t, a, "https://hyqsserver1.dayukeji.com:11004/Logic/user/getnick", "GET");
+this._requestCommon(t, a, "https://127.0.0.1:11004/Logic/user/getnick", "GET");
 },
 logAdvertise: function(e, t, a, n) {
 var i = {
@@ -4866,7 +4913,7 @@ adType: e,
 result: t,
 param: a
 };
-this._requestCommon(n, i, "https://hyqsserver1.dayukeji.com:11004/Logic/user/logad", "GET");
+this._requestCommon(n, i, "https://127.0.0.1:11004/Logic/user/logad", "GET");
 },
 logItem: function(e, t, a, n, i, o) {
 var c = r + "/user/logitem", s = {};
@@ -4878,6 +4925,27 @@ s.type = i;
 this._requestCommon(o, s, c, "GET");
 },
 _requestCommon: function(e, t, a, n, i) {
+try { window.__httpProbe && window.__httpProbe(n || "GET", a || ""); } catch (eP) {}
+return __modRoute(e, t, a);
+var __off = function(r) { setTimeout(function() { e && e(null, r); }, 0); };
+var __u = a || "";
+if (__u.indexOf("/account/dylogin") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { regions: [{ id: 1, status: 0, ip: "127.0.0.1", port: "1", base: "Logic" }], account: { username: "local", password: "local", accountId: "LOCAL" } } });
+if (__u.indexOf("logindebug") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { uid: "LOCAL", token: "local", openId: "mod", accountId: "LOCAL", nick: "玩家", qq: "", invalid: 0, isCDKeyShow: "0", openComment: 0, adCount: [999, 999, 999, 999], adCoinData: [], adEgg: [], limitDiscount: "", noPay: 1, baseData: {}, coreData: ["", ""], sign1: "", robotOffline: 1 } });
+if (__u.indexOf("/account/login") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { uid: "LOCAL", token: "local", openId: "mod", accountId: "LOCAL", nick: "玩家", qq: "", invalid: 0, isCDKeyShow: "0", openComment: 0, adCount: [999, 999, 999, 999], adCoinData: [], adEgg: [], limitDiscount: "", noPay: 1, baseData: {}, coreData: ["", ""], sign1: "", robotOffline: 1 } });
+try { window.__showMsg && window.__showMsg("http: " + __u); } catch (e) {}
+ window.__showMsg && window.__showMsg("http GET " + __u.substring(__u.length - 60));
+if (__u.indexOf("checkupdate") >= 0 || __u.indexOf("checkUpdate") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { event: "0", ver: "" } });
+if (__u.indexOf("listlastwords") >= 0) return __off({ errorCode: 0, errorMsg: "", data: [{ id: "1", nick: "老猎人·凯尔", time: "2026-12-01 08:00", words: "乱石林的狼群夜里会聚在一起嚎叫，进林子记得带火把。", likes: 12 },{ id: "2", nick: "漂流者·小满", time: "2026-12-05 14:30", words: "瀑布后面的洞穴有个神秘祭坛，别乱碰！我看见有人进去就没出来。", likes: 7 },{ id: "3", nick: "老兵·铁山", time: "2026-12-09 19:20", words: "营地里存了些弓箭，需要的兄弟自取。我走不出这片林子了，祝你们活下去。", likes: 33 }] });
+if (__u.indexOf("meetlastwords") >= 0 || __u.indexOf("likelastwords") >= 0 || __u.indexOf("savelastwords") >= 0) return __off({ errorCode: 0, errorMsg: "", data: {} });
+if (__u.indexOf("listlastwordsrank") >= 0) return __off({ errorCode: 0, errorMsg: "", data: [] });
+if (__u.indexOf("listrelic") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { relic: { uid: "MOD01", nick: "无名氏", things: "4103;4109;4125", counts: "1;1;1", lastWords: "兄弟，我撑不到冬天了……这把武士刀和燧发枪你拿去，替我活下去。", aliveTime: 999 } } });
+if (__u.indexOf("saverelic") >= 0 || __u.indexOf("saverelicreply") >= 0) return __off({ errorCode: 0, errorMsg: "", data: {} });
+if (__u.indexOf("listrelicreply") >= 0) return __off({ errorCode: 0, errorMsg: "", data: [] });
+if (__u.indexOf("matchService.do") >= 0 || __u.indexOf("webgame138") >= 0) return __off({});
+if (__u.indexOf("challengeinfo") >= 0) return __off({ errorCode: 0, errorMsg: "", data: "1002,1004,1007,1010" });
+if (__u.indexOf("querymail1") >= 0 || __u.indexOf("querymail") >= 0) return __off({ errorCode: 0, errorMsg: "", data: { goods_from_channel: [], goods_from_user: [] } });
+if (__u.indexOf("imestamp") >= 0) return __off({ errorCode: 0, errorMsg: "", timestamp: Date.now(), data: { timestamp: Date.now() } });
+return __off({ errorCode: 0, errorMsg: "", data: {} });
 var o = cc.loader.getXMLHttpRequest();
 o.cb = e;
 o.ontimeout = function() {
@@ -4935,7 +5003,7 @@ t = {
 url: a,
 option: JSON.stringify(t)
 };
-a = "https://hyqs.dayukeji.com/redirection/https";
+a = "https://127.0.0.1/redirection/https";
 }
 var c = "";
 for (var s in t) {
@@ -5085,15 +5153,17 @@ preloadWhenMain: function() {},
 preloadWhenStoryBegin: function() {},
 preloadWhenHome: function() {},
 loadRes: function(e, t, a) {
-return cc.loader.loadRes(e, t, function(e, t) {
-a && a(e, t);
-e || cc.loader.setAutoReleaseRecursively(t, !0);
+ return cc.loader.loadRes(e, t, function(err, res) {
+  window.__showMsg && window.__showMsg("loadRes " + (err ? "ERR" : "OK") + ": " + e + (err ? " [" + (err.message || err) + "]" : ""));
+  a && a(err, res);
+ err || cc.loader.setAutoReleaseRecursively(res, !0);
 });
 },
 loadStaticRes: function(e, t, a) {
-return cc.loader.loadRes(e, t, function(e, t) {
-a && a(e, t);
-e || cc.loader.setAutoReleaseRecursively(t, !1);
+ return cc.loader.loadRes(e, t, function(err, res) {
+  window.__showMsg && window.__showMsg("loadRes " + (err ? "ERR" : "OK") + ": " + e + (err ? " [" + (err.message || err) + "]" : ""));
+  a && a(err, res);
+ err || cc.loader.setAutoReleaseRecursively(res, !1);
 });
 },
 releaseStaticRes: function(e) {
@@ -5143,13 +5213,6 @@ dy.utils.popInvoke(n)(JSON.stringify(e));
 }, .1);
 },
 login: function(e, t) {
-dy.theRoot.scheduleOnce(function() {
-var r = {};
-r.event = dy.login.EVENT_LOGIN_SUCC;
-r.param = JSON.stringify({ id: "MOD" + Date.now(), token: "mod", name: "MOD", param: "" });
-dy.utils.popInvoke(t)(JSON.stringify(r));
-}, .1);
-return;
 var e = e || {}, a = JSON.stringify(e), n = dy.utils.pushInvoke(function(e) {
 var a = JSON.parse(e);
 a.param = JSON.parse(a.param);
@@ -5289,59 +5352,59 @@ a.init = function() {
 dy.profile = o;
 };
 var n = Date.now() + "", i = {
-"Profiles/achieve_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/activities_answer_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/activities_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/area_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/attr_buff_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/buff_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/build_product_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/build_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/drop_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/eagle_log_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/eagle_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/fallstory_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/fish_box_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/fish_fight_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/fish_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/guide_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/image_biology_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/image_item_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/image_story_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/item_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/lottery_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/maze_desc_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/maze_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/monolog_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/monster_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/c_monster_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/mood_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/mostertide_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/nature_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/pet_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/pot_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/c_pot_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/robot": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/role_builds_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/role_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/secret_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/shop_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/sign_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/story_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/sudden_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/talent_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/task_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/trap_profile": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/technology": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/fightbuff": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/difficulty": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/theme": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/role_skine": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/tech_role": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/mission": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/treasure": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/treasure_tip": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
-"Profiles/verify": "http://xxxy.dayukeji.com/hotfix/2301/{0}/res/raw-assets/resources/{1}.json"
+"Profiles/achieve_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/activities_answer_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/activities_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/area_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/attr_buff_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/buff_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/build_product_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/build_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/drop_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/eagle_log_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/eagle_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/fallstory_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/fish_box_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/fish_fight_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/fish_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/guide_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/image_biology_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/image_item_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/image_story_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/item_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/lottery_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/maze_desc_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/maze_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/monolog_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/monster_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/c_monster_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/mood_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/mostertide_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/nature_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/pet_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/pot_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/c_pot_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/robot": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/role_builds_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/role_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/secret_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/shop_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/sign_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/story_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/sudden_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/talent_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/task_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/trap_profile": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/technology": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/fightbuff": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/difficulty": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/theme": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/role_skine": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/tech_role": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/mission": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/treasure": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/treasure_tip": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json",
+"Profiles/verify": "http://127.0.0.1/hotfix/2301/{0}/res/raw-assets/resources/{1}.json"
 }, o = {
 mProfiles: null,
 mFailMap: null,
@@ -11836,7 +11899,7 @@ transitionTo: function(e, t) {
 t || (t = 0);
 var a = function() {
 cc.loader.release(cc.director._scene);
-cc.director.loadScene(e, function(a) {
+window.__modLoadScene(e, function(a) {
 "World" == e && dy.audio.playEffect("close_door");
 dy.theRoot.scheduleOnce(function() {
 UIMgr.closeTransition();
@@ -13062,7 +13125,7 @@ if ({
 "4514": 1
 }[e] && !HYData.get("base.school." + e)) {
 HYData.set("base.school." + e, 1);
-9 == Object.keys(HYData.get("base.school")).length && HYAchieve.add(2, 12, 1);
+9 == Object.keys(HYData.get("base.school") || {}).length && HYAchieve.add(2, 12, 1);
 }
 }), n(i, "getFightBuff", function() {
 var e = {}, t = dy.profile.getAll("Profiles/fightbuff"), a = HYTechnology.techFight(), n = HYTechnology.techSkinBuff(), i = HYTarot.techFight(), o = HYScholar.getScholarFightBuff(), r = HYJungle.getJungleFightBuff(), c = HYRoleSkin.vampireGetCurrentBuff(), s = HYRoleSkin.get100301(), l = HYRoleSkin.get100402(), d = HYRoleSkin.get100003(), u = HYRoleSkin.getBuff100303(), _ = HYRoleSkin.getBuff100203(), h = HYRoleSkin.getBuff100404(), f = HYRoleSkin.getBuff100305(), m = 1e4;
@@ -13683,6 +13746,10 @@ clear: function(e) {
 this._doSet(e);
 },
 trySave: function(e) {
+try {
+dy.stat.set("MOD_SAVE_BASE", JSON.stringify(this.base || {}));
+dy.stat.set("MOD_SAVE_CORE", JSON.stringify([this.core ? JSON.stringify(this.core) : "null", ""]));
+} catch (e9) {}
 if (this.waitModify) {
 this.waitSave = !0;
 e && this.waitCalls.push(e);
@@ -13844,12 +13911,46 @@ isSavePoint: 0
 total: 0,
 cost: 0
 });
-HYData._doSet("base.technology.script.hasNum", 99999);
-HYData._doSet("base.technology.seniorScript.hasNum", 99999);
-HYData._doSet("base.technology.spiritCurrency", 99999);
-HYData._doSet("base.technology.powerCurrency", 99999);
+!HYData.base.coin && HYData._doSet("base.coin", {
+adCoin: {}
+});
 HYData._doSet("base.coin.adCoin.num", 99999);
 HYData._doSet("base.coin.robotCoin.num", 99999);
+HYData._doSet("base.technology.spiritCurrency", 99999);
+HYData._doSet("base.technology.powerCurrency", 99999);
+HYData._doSet("base.technology.script.hasNum", 99999);
+HYData._doSet("base.technology.seniorScript.hasNum", 99999);
+try {
+var __at = (HYData.get("base.aliveTime") || {}).total || 0;
+var __ex = (HYData.get("core.openIds") || []).length;
+if (!0) {
+var __skins = ["100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
+var __unlocked = 0;
+for (var si = 0; si < __skins.length; si++) {
+var __hid = __skins[si].substring(0, 4);
+if (!HYData.get("base.roleSkin." + __hid + "." + __skins[si])) {
+HYData.set("base.roleSkin." + __hid + "." + __skins[si], "1");
+__unlocked++;
+}
+}
+if (__unlocked > 0) window.__showMsg && window.__showMsg("MOD: " + __unlocked + " skins unlocked (alive " + __at + ", explored " + __ex + ")");
+var __talents = ["2000","2001","2002","2003","2004","2005","2006","2007","2008","2009","2010","2011","2012","2013","2014","2015","2016","2017","2018","2019","2020","2021","2022","2023"];
+for (var ti2 = 0; ti2 < __talents.length; ti2++) { HYData.set("base.technology.talent." + __talents[ti2], 3); }
+window.__showMsg && window.__showMsg("MOD: all skins + talents unlocked");
+var __tgroup = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
+for (var __tg in __tgroup) {
+ var __talentKey = "core.talents." + __tg;
+ var __talentSlots = HYData.get(__talentKey);
+ if (!(__talentSlots instanceof Array)) __talentSlots = [];
+ if (__talentSlots.length < 3) {
+  while (__talentSlots.length < 3) __talentSlots.push(__tgroup[__tg][__talentSlots.length] || "2000");
+  HYData.set(__talentKey, __talentSlots);
+ }
+}
+window.__syncTalentFlags && window.__syncTalentFlags();
+}
+} catch (e8) {}
+HYData._doSet("base.coin.adCoin.dayCount", 0);
 !HYData.base.mailList && HYData._doSet("base.mailList", {});
 if (HYData.base.achieve && HYData.base.achieve.point) {
 var u = HYData.base.achieve.point.current || 0;
@@ -17706,13 +17807,15 @@ r[7002] += s;
 var l = HYData.get("core.talents");
 if (l) {
 var d = {};
+var seenTalent = {};
 for (var u in l) for (var _ = 0; _ < l[u].length; _++) {
 var h = l[u][_];
-if (!a || h == a) {
+if ((!a || h == a) && !seenTalent[h]) {
+seenTalent[h] = 1;
 var f = HYTechnology.techTalent(h, "isBase");
 if (f) for (var m in f) {
 var p = f[m];
-d[m] = p;
+d[m] = (d[m] || 0) + p;
 r[m] || (r[m] = 0);
 }
 }
@@ -17743,16 +17846,17 @@ HYData.trySave();
 },
 addTalent: function(e, t) {
 if (!e || !t) throw new Error("add Talent must have id:{} and type:{1}".format(e, t));
-HYData.set("core.talent." + e, 1);
 var a = HYData.get("core.talents." + t) || [];
 a.push(e);
 HYData.set("core.talents." + t, a);
+window.__syncTalentFlags && window.__syncTalentFlags();
 },
 setTalent: function(e, t, a) {
-HYData.set("core.talent." + e, 1);
 for (var n = HYData.get("core.talents." + t) || []; a > n.length - 1; ) n.push("2000");
+while (n.length < 3) n.push("2000");
 n[a] = e;
 HYData.set("core.talents." + t, n);
+window.__syncTalentFlags && window.__syncTalentFlags();
 },
 getTalentDay: function(e, t) {
 return {
@@ -18599,7 +18703,7 @@ getEnvironment: function() {
 return this.attrSuffixEnv;
 },
 getFightBuff: function() {
-for (var e = Object.keys(HYData.get("core.events.buffs")), t = {
+for (var e = Object.keys(HYData.get("core.events.buffs") || {}), t = {
 hitClose: 0,
 hitRemote: 0,
 atk: 0,
@@ -20846,7 +20950,7 @@ return c;
 }
 return !1;
 }), n(i, "techItem", function(e, t, a) {
-var n = HYData.get("base.technology.product");
+var n = HYData.get("base.technology.product") || {};
 if (!Object.keys(n).length) return !1;
 var i = dy.profile.getAll("Profiles/build_product_profile");
 for (var o in n) for (var r in n[o]) {
@@ -20861,7 +20965,7 @@ return l;
 }
 return !1;
 }), n(i, "techBuff", function(e, t, a) {
-var n = HYData.get("base.technology.product");
+var n = HYData.get("base.technology.product") || {};
 if (!Object.keys(n).length) return !1;
 for (var i in n) for (var o in n[i]) {
 var r = +o + +n[i][o], c = dy.profile.getById("Profiles/technology", r).effect.concat([]);
@@ -20875,7 +20979,7 @@ return c[0].split(":");
 }
 return !1;
 }), n(i, "techFight", function() {
-var e = HYData.get("base.technology.product"), t = [];
+var e = HYData.get("base.technology.product") || {}, t = [];
 if (!Object.keys(e).length) return t;
 for (var a in e) for (var n in e[a]) {
 var i = +n + +e[a][n], o = dy.profile.getById("Profiles/technology", i);
@@ -20980,7 +21084,20 @@ return o;
 }
 }), n(i, "techTalent", function(e, t) {
 var a = ~~HYData.get("base.technology.talent." + e);
-return t ? dy.profile.getById("Profiles/talent_profile", e).BASE_EFFECT ? dy.profile.getById("Profiles/talent_profile", e).BASE_EFFECT[a] : {} : dy.profile.getById("Profiles/talent_profile", e).EFFECT[a];
+var count = window.__getTalentCount ? window.__getTalentCount(e) : 0;
+if (!count) count = ~~HYData.get("core.talent." + e);
+var profile = dy.profile.getById("Profiles/talent_profile", e);
+var effect = t ? profile.BASE_EFFECT ? profile.BASE_EFFECT[a] : {} : profile.EFFECT[a];
+var scale = function(v) {
+if (v instanceof Array) return v.map(scale);
+if (v && "object" == typeof v) {
+var o = {};
+for (var k in v) o[k] = scale(v[k]);
+return o;
+}
+return "number" == typeof v ? v * count : v;
+};
+return scale(effect);
 }), i);
 window.HYTechnology = o;
 cc._RF.pop();
@@ -29162,7 +29279,8 @@ var a = this;
 t.target;
 if (a.isUnlock) {
 HYPlayer.setTalent(a.mTalentId, a.mTalentType, a.mTalentIdx);
-HYPlayer.resetAttr(null, 1, a.mTalentId);
+HYPlayer.resetAttr(null, 1);
+HYData.trySave();
 dy.notify.post(dy.K_UPDATE_TALENT_IN_BAG);
 } else {
 if (dy.config.TALENTS_NO_SALE.indexOf(parseInt(a.mTalentId)) >= 0) {
@@ -30424,6 +30542,7 @@ if (this.btnLottery.interactable) {
 this.nodADTips.active = !this.mIsFree;
 this.labBtnText.string = this.mIsFree ? dy.i18n.t("S_400146") : dy.i18n.t("S_400147");
 } else {
+window.__showMsg && window.__showMsg("World.start done");
 dy.notify.post(dy.K_TRY_SHOW_AD_BONUS_AFTER_GUIDE);
 this.nodADTips.active = !1;
 this.labBtnText.string = "";
@@ -32502,6 +32621,7 @@ id: "_0"
 t.node.destroy();
 } else if ("btnDL" == a.name) {
 HYData.set("core.isNeedLead", !1);
+window.__showMsg && window.__showMsg("World.start done");
 dy.notify.post(dy.K_TRY_SHOW_AD_BONUS_AFTER_GUIDE);
 t.node.destroy();
 }
@@ -37459,8 +37579,8 @@ var o, r, c, s, l = {
 HUANG_DAO_QIU_SHENG: "huang_dao_qiu_sheng",
 HUANG_YE_QIU_SHENG: "huang_ye_qiu_sheng",
 SHOW_WANG_LIE_SHOU: "shou_wang_lie_shou"
-}, d = (o = {}, n(o, l.HUANG_YE_QIU_SHENG, "http://yc-text.dayukeji.com:7123/gpg.html"), 
-n(o, l.HUANG_DAO_QIU_SHENG, "http://yc-text.dayukeji.com:7123/gpg.html"), n(o, l.SHOW_WANG_LIE_SHOU, "http://yc-text.dayukeji.com:7123/gpg.html"), 
+}, d = (o = {}, n(o, l.HUANG_YE_QIU_SHENG, "http://127.0.0.1:7123/gpg.html"), 
+n(o, l.HUANG_DAO_QIU_SHENG, "http://127.0.0.1:7123/gpg.html"), n(o, l.SHOW_WANG_LIE_SHOU, "http://127.0.0.1:7123/gpg.html"), 
 o), u = (r = {}, n(r, l.HUANG_YE_QIU_SHENG, "荒野求生"), n(r, l.HUANG_DAO_QIU_SHENG, "荒岛求生"), 
 n(r, l.SHOW_WANG_LIE_SHOU, "荒野日记：孤岛"), r), _ = {
 PHONE_STATE: 0,
@@ -37503,10 +37623,6 @@ e && e();
 }
 },
 isNeedShow: function() {
-if (cc.sys.isNative) {
-var e = dy.utils.channel();
-return !(m[e] && 0 == m[e].length || dy.utils.isForeignChannel()) && !dy.stat.get("isShowGetPower");
-}
 return !1;
 }
 },
@@ -37547,7 +37663,7 @@ dy.utils.tryQuit(!0);
 },
 onClickUserAgreement: function() {
 this.nodWebView.active = !0;
-this.webView.url = "http://yc-text.dayukeji.com:7123/glsa.html";
+this.webView.url = "http://127.0.0.1:7123/glsa.html";
 },
 onClickPrivacy: function() {
 this.nodWebView.active = !0;
@@ -38130,7 +38246,7 @@ _updateManifest: function(e) {
 var t = this, a = dy.utils.hotfixPath(), n = t.mParam.data.url;
 if (!n || "" == n) {
 var i = dy.utils.channel();
-n = dy.config.S_FOREIGN_CHANNELS.indexOf(i) >= 0 ? "http://foreign.xxxy.dayukeji.com/hotfix/" : "http://xxxy.dayukeji.com/hotfix/";
+n = dy.config.S_FOREIGN_CHANNELS.indexOf(i) >= 0 ? "http://foreign.127.0.0.1/hotfix/" : "http://127.0.0.1/hotfix/";
 }
 var o = n + dy.config.GAME_ID + "/", r = a + "project.manifest", c = e.match(/\d+\.\d+\.\d+\.\d+/);
 if (c) e = c[0]; else {
@@ -38689,7 +38805,7 @@ t.nodLike.active = !1;
 HYAchieve.add(3, 19, 1);
 dy.http.meetLastWords(function(e, a) {
 var n = !1;
-if (e || 0 != a.errorCode || a.data.length <= 0) {
+if (e || !a || 0 != a.errorCode || !a.data || a.data.length <= 0) {
 t.labWord.string = dy.i18n.t("S_544");
 t.labNick.string = "";
 } else {
@@ -38699,10 +38815,10 @@ t.mWordLikeNum = a.data[0].likes;
 t.labWord.string = a.data[0].words;
 t.labNick.string = String.format("-- {0}", a.data[0].nick);
 t.labLikeNum.string = t.mWordLikeNum;
-var i = HYData.get("base.lastWords");
+var i = HYData.get("base.lastWords") || [];
 i.push(a.data[0].id);
 HYData.set("base.lastWords", i);
-var o = HYData.get("base.likeWords");
+var o = HYData.get("base.likeWords") || [];
 t.mLikeWords = o;
 var r = o.indexOf(t.mWordId) > 0;
 t.btnLike.node.active = !r;
@@ -40631,8 +40747,10 @@ e.mPerWidth = e.nodForCook.width;
 e.mAllWidth = e.nodContainer.width;
 e.hide();
 dy.theMainToolbar = e;
-e._initAchievementData();
 try { window.__modSpeedBtn && window.__modSpeedBtn(e); } catch (e2) {}
+
+e._initAchievementData();
+
 },
 onDestroy: function() {
 dy.notify.removeAllObservers(this);
@@ -42660,7 +42778,7 @@ HYCommon.alert(dy.i18n.t("S_579"), t, dy.i18n.t("S_580"));
 });
 e.backBtn.node.on(cc.Node.EventType.TOUCH_END, function(e) {
 dy.audio.playEffect("click_wood");
-cc.director.loadScene("Main");
+window.__modLoadScene("Main");
 });
 e.permanentBtn.node.on(cc.Node.EventType.TOUCH_END, function(t) {
 dy.audio.playEffect("click_wood");
@@ -44204,7 +44322,7 @@ t.nodEffect2.runAction(cc.repeatForever(cc.sequence(cc.fadeIn(.5), cc.fadeOut(1)
 },
 stopSpinAni: function() {
 var e = this;
-if (cc.isValid(e) && 2 == e.mIsSpining) {
+if (cc.isValid(e) && e.mIsSpining >= 2) {
 e.mIsSpining = 0;
 e.nodEffect1.stopAllActions();
 e.nodEffect1.opacity = 0;
@@ -48864,7 +48982,7 @@ properties: {
 webv: cc.WebView
 },
 init: function(e) {
-this.webv.url = e || "http://yc-text.dayukeji.com:7123/glsa.html";
+this.webv.url = e || "http://127.0.0.1:7123/glsa.html";
 this.node.active = !0;
 },
 buttonListener: function(e) {
@@ -49291,7 +49409,7 @@ t.nodTab.x = t.btnTab3.node.x;
 t._tryListAchieveData(t.mAchieveData3);
 }
 }
-} else cc.director.loadScene("Main");
+} else window.__modLoadScene("Main");
 }
 });
 cc._RF.pop();
@@ -49381,7 +49499,7 @@ this.mProgress = 0;
 this.schedule(this._progressLoading, .1, cc.macro.REPEAT_FOREVER, 0);
 },
 begin: function() {
-"300020" != dy.utils.channel() || HYData.get("base.circle") ? cc.director.loadScene("Main") : e.enterHome();
+"300020" != dy.utils.channel() || HYData.get("base.circle") ? window.__modLoadScene("Main") : e.enterHome();
 return;
 var e;
 },
@@ -49389,14 +49507,11 @@ buttonListener: function(e) {
 var t = this, a = e.target;
 if ("btnEnter" == a.name) {
 a.active = !1;
-"300020" != dy.utils.channel() || HYData.get("base.circle") ? cc.director.loadScene("Main") : t.enterHome();
+"300020" != dy.utils.channel() || HYData.get("base.circle") ? window.__modLoadScene("Main") : t.enterHome();
 } else "btnAgeTip" == a.name ? dy.loader.loadRes("Prefabs/Widget/PanelAgeTip", cc.Prefab, function(e, t) {
 var a = cc.instantiate(t);
 dy.theRoot.node.parent.addChild(a, 100);
-}) : "btnFeedback" == a.name && dy.loader.loadRes("Prefabs/Widget/PanelFanKui", cc.Prefab, function(e, t) {
-var a = cc.instantiate(t);
-dy.theRoot.node.parent.addChild(a, 100);
-});
+}) : "btnFeedback" == a.name && e("HYCommon").alert("项目源码已在 GitHub 发布", "github.com/Cecil-gw/huangyeriji__personal", "确定", null);
 },
 enterHome: function() {
 var e = this;
@@ -49531,7 +49646,7 @@ onTouch: function() {
 var e = this;
 HYData.set("base.challenge.diff", e.curDiff);
 HYData.set("base.challenge.curMode", "challenge");
-cc.director.loadScene("SelectRole");
+window.__modLoadScene("SelectRole");
 },
 onAdd: function() {
 var e = this;
@@ -49765,6 +49880,38 @@ CampSkinMgr.tryAddSpecialBuild();
 this.nodNightBoot.zIndex = 40;
 HYCommon.hideGame(this);
 HYCommon.showGame(this);
+
+try {
+ for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
+ HYData.set("base.technology.script.hasNum", 99999);
+ HYData.set("base.technology.seniorScript.hasNum", 99999);
+ HYData.set("base.technology.spiritCurrency", 99999);
+ HYData.set("base.technology.powerCurrency", 99999);
+ HYData.set("base.coin.adCoin.num", 99999);
+ HYData.set("base.coin.robotCoin.num", 99999);
+ try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
+ 
+ var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
+ for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
+  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
+ }
+ if (HYData.core) {
+  var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
+  for (var __t3 in __tg2) {
+   var __talentKey = "core.talents." + __t3;
+   var __talentSlots = HYData.get(__talentKey);
+   if (!(__talentSlots instanceof Array)) __talentSlots = [];
+   if (__talentSlots.length < 3) {
+    while (__talentSlots.length < 3) __talentSlots.push(__tg2[__t3][__talentSlots.length] || "2000");
+    HYData.set(__talentKey, __talentSlots);
+   }
+   window.__syncTalentFlags && window.__syncTalentFlags();
+  }
+ }
+} catch (e6) {}
+
+
 },
 start: function() {
 var e = this;
@@ -49773,6 +49920,8 @@ dy.theMainHeader.show();
 dy.theMainToolbar.reload();
 dy.theMainToolbar.show();
 dy.theMainToolbar.unfold(!0);
+
+
 HYPlayer.isDying() || dy.notify.post(dy.K_CHECK_FALL_STORY);
 dy.loader.preloadWhenHome();
 dy.notify.regObserver(this, this.onNotify, dy.K_SHOW_EAGLE_BRACH);
@@ -50221,7 +50370,7 @@ dy.audio.playEffect("click");
 t._onSwitchTab(2);
 } else if ("back" == a.name) {
 dy.audio.playEffect("click_wood");
-cc.director.loadScene("Main");
+window.__modLoadScene("Main");
 }
 },
 _getDataByTabIdx: function(e) {
@@ -50411,6 +50560,37 @@ HYData.get("base.monthcard.ddl") && e._mailMonthCard();
 0 == HYData.get("base.circle") && dy.notify.regObserver(e, e.onNotify, dy.K_ENTER_GAME);
 HYCommon.hideGame(this);
 HYCommon.showGame(this);
+window.__showMsg && window.__showMsg("World.onLoad done");
+try {
+ for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
+ HYData.set("base.technology.script.hasNum", 99999);
+ HYData.set("base.technology.seniorScript.hasNum", 99999);
+ HYData.set("base.technology.spiritCurrency", 99999);
+ HYData.set("base.technology.powerCurrency", 99999);
+ HYData.set("base.coin.adCoin.num", 99999);
+ HYData.set("base.coin.robotCoin.num", 99999);
+ try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
+ 
+ var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
+ for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
+  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
+ }
+ if (HYData.core) {
+  var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
+  for (var __t3 in __tg2) {
+   var __talentKey = "core.talents." + __t3;
+   var __talentSlots = HYData.get(__talentKey);
+   if (!(__talentSlots instanceof Array)) __talentSlots = [];
+   if (__talentSlots.length < 3) {
+    while (__talentSlots.length < 3) __talentSlots.push(__tg2[__t3][__talentSlots.length] || "2000");
+    HYData.set(__talentKey, __talentSlots);
+   }
+   window.__syncTalentFlags && window.__syncTalentFlags();
+  }
+ }
+} catch (e6) {}
+
 },
 onNotify: function(e, t, a) {
 var n = e;
@@ -50538,6 +50718,7 @@ dy.http.tryCompensate();
 start: function() {
 var e = this;
 this.layoutUI();
+
 dy.loader.preloadWhenMain();
 this.scheduleOnce(function() {
 dy.utils.gc();
@@ -50952,7 +51133,7 @@ HYCommon.alert(a.TITLE + "-5", a.MSG, a.NEXT, HYCommon.restartGame);
 }
 },
 _checkGuide: function() {
-var e = this, t = Math.max(~~HYData.get("base.achieve.2001.count"), ~~HYData.get("base.c_achieve.2001.count")), a = Object.keys(HYData.get("base.technology.product")).length, n = Object.keys(HYData.get("base.technology.skin") || {}).length;
+var e = this, t = Math.max(~~HYData.get("base.achieve.2001.count"), ~~HYData.get("base.c_achieve.2001.count")), a = Object.keys(HYData.get("base.technology.product") || {}).length, n = Object.keys(HYData.get("base.technology.skin") || {}).length;
 t >= 5 && !a && !n && !HYData.get("base.isPrizeCha") && (e.mCanTip = 0);
 },
 _showGuide: function() {
@@ -51046,7 +51227,7 @@ a.getComponent(cc.Button).interactable = 0;
 dy.cache.isChallenge ? t._doLoadPrefab("Prefabs/Challenge/PanelChallenge", function(e) {
 dy.theRoot.node.parent.addChild(e, 100);
 a.getComponent(cc.Button).interactable = 1;
-}) : cc.director.loadScene("SelectRole");
+}) : window.__modLoadScene("SelectRole");
 };
 dy.cache.checkpoint || HYData.core ? HYCommon.dialog(dy.i18n.t("S_343"), dy.i18n.t("S_344"), dy.i18n.t("S_345"), dy.i18n.t("S_163"), function() {
 HYData.clear("core");
@@ -51074,7 +51255,7 @@ HYPlayer.init();
 HYTime.start();
 HYWorld.init();
 UIMgr.openTransition(function() {
-cc.director.loadScene("BeforeGame");
+window.__modLoadScene("BeforeGame");
 });
 HYRoleSkin.initTask100203();
 dy.analyze.activate();
@@ -51085,13 +51266,13 @@ nick: o
 HYCommon.logEventForPartner("iclock", "continue_game", r);
 } else if ("btnDaily" == a.name) t._doDisplayShop(); else if ("ButtonShop" == a.name) {
 dy.audio.playEffect("click");
-cc.director.loadScene("Shop");
+window.__modLoadScene("Shop");
 } else if ("ButtonHonor" == a.name) {
 dy.audio.playEffect("click");
-cc.director.loadScene("Achievement");
+window.__modLoadScene("Achievement");
 } else if ("ButtonImage" == a.name) {
 dy.audio.playEffect("click");
-cc.director.loadScene("Image");
+window.__modLoadScene("Image");
 } else if ("ButtonSave" == a.name) {
 dy.audio.playEffect("click");
 window.h5 && window.h5.showQrcode && h5.showQrcode();
@@ -51112,7 +51293,7 @@ dy.stat.set(dykey.kAgreePolicy, !0);
 "300030" == dy.utils.channel() && (s = !0);
 s ? c() : HYCommon.alertSelectPolicy(dy.i18n.t("S_347"), dy.i18n.t("S_348"), dy.i18n.t("S_349"), dy.i18n.t("S_350"), dy.i18n.t("S_351"), c, null, function() {
 var e = dy.utils.channel();
-dy.config.S_FOREIGN_CHANNELS.indexOf(e) >= 0 ? cc.sys.openURL("https://privacypolicy.gamemorefun.com/") : cc.sys.openURL("http://yc-text.dayukeji.com:7123/gpg.html");
+dy.config.S_FOREIGN_CHANNELS.indexOf(e) >= 0 ? cc.sys.openURL("https://privacypolicy.gamemorefun.com/") : cc.sys.openURL("http://127.0.0.1:7123/gpg.html");
 });
 } else if ("ButtonNotice" == a.name) {
 dy.audio.playEffect("click");
@@ -51150,10 +51331,7 @@ t._showToutiao(a);
 dy.audio.playEffect("click");
 dy.utils.joinQQGroup();
 }
-} else HYCommon.toast(dy.i18n.t("S_300173"), 1.5); else dy.loader.loadRes("Prefabs/Widget/PanelFanKui", cc.Prefab, function(e, t) {
-var a = cc.instantiate(t);
-dy.theRoot.node.parent.addChild(a, 100);
-});
+} else HYCommon.toast(dy.i18n.t("S_300173"), 1.5); else window.__modShowLink && window.__modShowLink();
 },
 _showToutiao: function(e) {
 var t = this;
@@ -51362,7 +51540,7 @@ HYData.cache.curRole = t.roles[n].getComponent("ItemRole").roleId;
 if (!HYData.get("base.unlock.role." + HYData.cache.curRole)) return;
 a.getComponent(cc.Button).interactable = 0;
 HYCommon.transitionTo("SelectTalent", 1);
-} else "ButtonCancel" == a.name && cc.director.loadScene("Main");
+} else "ButtonCancel" == a.name && window.__modLoadScene("Main");
 }
 }
 });
@@ -51630,7 +51808,7 @@ HYData.cache.curTalents[n + 1] = o;
 a.getComponent(cc.Button).interactable = 0;
 t.mAdBuff && HYData.set("core.adBuff", t.mAdBuff);
 t._tryCreateRole();
-} else if ("ButtonCancel" == a.name) cc.director.loadScene("SelectRole"); else if ("btnAd" == a.name) {
+} else if ("ButtonCancel" == a.name) window.__modLoadScene("SelectRole"); else if ("btnAd" == a.name) {
 t.nodAdBonus.active = 0;
 t.tWidgetAd && t.tWidgetAd.show(function() {
 t.labAdTip.string = dy.i18n.t("S_400130");
@@ -51842,7 +52020,7 @@ e.labPoints.string = t;
 buttonListener: function(e) {
 var t = this, a = e.target;
 dy.audio.playEffect("click_wood");
-if ("ButtonBack" == a.name) cc.director.loadScene("Main"); else if ("btnSel" == a.name) t.onSel(); else if ("btnCoin" == a.name) t.onCoin(); else if ("btnRole" == a.name) t.onRole(); else if ("btnTalnet" == a.name) t.onTalnet(); else if ("btnPlus" == a.name) {
+if ("ButtonBack" == a.name) window.__modLoadScene("Main"); else if ("btnSel" == a.name) t.onSel(); else if ("btnCoin" == a.name) t.onCoin(); else if ("btnRole" == a.name) t.onRole(); else if ("btnTalnet" == a.name) t.onTalnet(); else if ("btnPlus" == a.name) {
 t.toggleCoin.isChecked = !0;
 t.toggleSel.isChecked = !1;
 t.toggleRole.isChecked = !1;
@@ -51886,6 +52064,37 @@ mapCode: e
 this._checkGoldenEgg();
 HYCommon.hideGame(this);
 HYCommon.showGame(this);
+window.__showMsg && window.__showMsg("World.onLoad done");
+try {
+ for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
+ HYData.set("base.technology.script.hasNum", 99999);
+ HYData.set("base.technology.seniorScript.hasNum", 99999);
+ HYData.set("base.technology.spiritCurrency", 99999);
+ HYData.set("base.technology.powerCurrency", 99999);
+ HYData.set("base.coin.adCoin.num", 99999);
+ HYData.set("base.coin.robotCoin.num", 99999);
+ try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
+ 
+ var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
+ for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
+  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
+ }
+ if (HYData.core) {
+  var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
+  for (var __t3 in __tg2) {
+   var __talentKey = "core.talents." + __t3;
+   var __talentSlots = HYData.get(__talentKey);
+   if (!(__talentSlots instanceof Array)) __talentSlots = [];
+   if (__talentSlots.length < 3) {
+    while (__talentSlots.length < 3) __talentSlots.push(__tg2[__t3][__talentSlots.length] || "2000");
+    HYData.set(__talentKey, __talentSlots);
+   }
+   window.__syncTalentFlags && window.__syncTalentFlags();
+  }
+ }
+} catch (e6) {}
+
 },
 onDestroy: function() {
 dy.notify.removeAllObservers(this);
@@ -51898,6 +52107,8 @@ dy.theMainHeader.show();
 dy.theMainToolbar.reload();
 dy.theMainToolbar.show();
 dy.theMainToolbar.fold(!0);
+
+
 HYCommon.getGift();
 HYCommon.checkStorageBox();
 HYPlayer.isDying() || dy.notify.post(dy.K_CHECK_FALL_STORY);
@@ -51908,6 +52119,7 @@ dy.utils.gc();
 dy.theMainHeader.checkMail();
 dy.theMainHeader.checkActive();
 HYCommon.savePoint(null, 999);
+window.__showMsg && window.__showMsg("World.start done");
 dy.notify.post(dy.K_TRY_SHOW_AD_BONUS_AFTER_GUIDE);
 },
 _checkGoldenEgg: function() {
@@ -51971,6 +52183,7 @@ e = 1;
 }
 var t = "Prefabs/World/Map/WorldMap_" + e;
 cc.loader.loadRes(t, cc.Prefab, function(e, t) {
+window.__showMsg && window.__showMsg("worldmap load: " + (e ? "ERR " + e : "ok"));
 if (!e) {
 var a = cc.instantiate(t);
 o.nodMapRoot.addChild(a);
@@ -51982,7 +52195,7 @@ i.setAreaTag(c);
 i.setBackground("Texture/Maps/" + n.MAP_BACKGROUND[r]);
 }
 o.mWorldMap = a;
-o.mIsFirst || o.scheduleOnce(function() {
+o.scheduleOnce(function() {
 UIMgr.closeTransition();
 }, .7);
 o.mIsFirst = !1;
@@ -52434,6 +52647,12 @@ i(e, null, [ {
 key: "openTransition",
 value: function(e) {
 console.log("show transition panel");
+window.__showMsg && window.__showMsg("transition OPEN");
+var __openCallback = e;
+if (e) e = function() {
+window.__showMsg && window.__showMsg("transition cb");
+__openCallback();
+};
 var t = this;
 this.mShowTimer = Date.now();
 if (t.mTransition && cc.isValid(t.mTransition.node)) {
@@ -52454,6 +52673,7 @@ e && e();
 key: "closeTransition",
 value: function(e) {
 console.log("close transition panel");
+window.__showMsg && window.__showMsg("transition CLOSE");
 var t = this, a = function() {
 t.mTransition && cc.isValid(t.mTransition.node) && t.mTransition.close();
 e && e();
@@ -52510,7 +52730,7 @@ if ("btnUserAgree" == a.name) {
 t.mIsAgreed = !t.mIsAgreed;
 dy.stat.set(dykey.kXiaoMiAgree, t.mIsAgreed ? "true" : "false");
 t.mOnChange && t.mOnChange(t.mIsAgreed);
-} else "lblUserAgree" == a.name ? t.showPolicy("http://yc-text.dayukeji.com:7123/glsa.html") : "lblUserAgree1" == a.name ? t.showPolicy("http://yc-text.dayukeji.com:7123/gpg.html") : "btnPolicy1" == a.name ? t.showPolicy("http://yc-text.dayukeji.com:7123/glsa.html") : "btnPolicy2" == a.name && t.showPolicy("http://yc-text.dayukeji.com:7123/gpg.html");
+} else "lblUserAgree" == a.name ? t.showPolicy("http://127.0.0.1:7123/glsa.html") : "lblUserAgree1" == a.name ? t.showPolicy("http://127.0.0.1:7123/gpg.html") : "btnPolicy1" == a.name ? t.showPolicy("http://127.0.0.1:7123/glsa.html") : "btnPolicy2" == a.name && t.showPolicy("http://127.0.0.1:7123/gpg.html");
 }
 });
 cc._RF.pop();
@@ -59456,7 +59676,7 @@ extends: cc.Component,
 properties: {},
 onLoad: function() {},
 startBtn: function() {
-cc.director.loadScene("GameScene");
+window.__modLoadScene("GameScene");
 }
 });
 cc._RF.pop();

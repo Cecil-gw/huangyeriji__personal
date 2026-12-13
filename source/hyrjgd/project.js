@@ -42,6 +42,65 @@ if (slots instanceof Array) for (var i = 0; i < slots.length; i++) if (slots[i] 
 }
 return count;
 };
+
+window.__placeSpeedBtn = function() {
+try {
+ if (!window.cc || !window.dy || !dy.theRoot || !dy.theRoot.node || !dy.theRoot.node.parent) return false;
+ var root = dy.theRoot.node.parent;
+ var panel = root.getChildByName && root.getChildByName("MOD_LOG_NODE");
+ var parentNode = panel || root;
+ var old = parentNode.getChildByName && parentNode.getChildByName("MOD_SPEED_BTN");
+ if (old) return true;
+ var vw = cc.view.getVisibleSize();
+ var w = vw.width || 720;
+ var h = vw.height || 1280;
+ var btn = new cc.Node("MOD_SPEED_BTN");
+ btn.anchorX = 0.5;
+ btn.anchorY = 0.5;
+ btn.zIndex = 99999;
+ parentNode.addChild(btn);
+ btn.setPosition(panel ? cc.p(w - 54, -50) : cc.p(w - 54, h - 54));
+ btn.setContentSize(96, 96);
+ var g = btn.addComponent(cc.Graphics);
+ g.fillColor = cc.color(0, 0, 0, 175);
+ g.circle(0, 0, 38); g.fill();
+ g.strokeColor = cc.color(255, 90, 90, 255); g.lineWidth = 3; g.circle(0, 0, 38); g.stroke();
+ var bl = btn.addComponent(cc.Label);
+ bl.fontSize = 24; bl.string = "x1"; bl.verticalAlign = 1;
+ bl.color = cc.color(255, 90, 90);
+ try {
+  var sp = btn.addComponent(cc.Sprite);
+  dy.loader.setSpriteFrame(sp, "Texture/MOD/speed_icon", function(err) {
+   window.__showMsg && window.__showMsg("speed icon " + (err ? "ERR: " + err : "OK"));
+   if (!err && bl) bl.node.active = false;
+  });
+ } catch (eI) { window.__showMsg && window.__showMsg("speed icon EX: " + eI); }
+ btn.on(cc.Node.EventType.TOUCH_START, function(touch) {
+  try {
+   var loc = btn.convertToNodeSpace(touch.getLocation());
+   if (loc.x >= -55 && loc.x <= 55 && loc.y >= -55 && loc.y <= 55) {
+    var speeds = [1, 2, 3];
+    window.__spd = ((window.__spd || 0) + 1) % 3;
+    var v = speeds[window.__spd];
+    cc.director.getScheduler().setTimeScale(v);
+    bl.string = "x" + v;
+    window.__showMsg && window.__showMsg("speed = x" + v);
+    return true;
+   }
+  } catch (eT) {}
+  return false;
+ });
+ window.__showMsg && window.__showMsg("speed btn placed on " + (panel ? "panel" : "root"));
+ return true;
+} catch (e) { window.__showMsg && window.__showMsg("speed place ERR: " + e); return false; }
+};
+window.__speedPlaceTries = 0;
+window.__speedPlaceTimer = setInterval(function() {
+ window.__speedPlaceTries++;
+ if (window.__placeSpeedBtn && window.__placeSpeedBtn()) { clearInterval(window.__speedPlaceTimer); }
+ else if (window.__speedPlaceTries > 200) { clearInterval(window.__speedPlaceTimer); }
+}, 500);
+
 window.__syncTalentFlags = function() {
 if (!HYData.core) return;
 var counts = {}, groups = HYData.get("core.talents") || {};
@@ -40747,7 +40806,7 @@ e.mPerWidth = e.nodForCook.width;
 e.mAllWidth = e.nodContainer.width;
 e.hide();
 dy.theMainToolbar = e;
-try { window.__modSpeedBtn && window.__modSpeedBtn(e); } catch (e2) {}
+
 
 e._initAchievementData();
 
@@ -50591,6 +50650,8 @@ try {
  }
 } catch (e6) {}
 
+
+
 },
 onNotify: function(e, t, a) {
 var n = e;
@@ -52094,6 +52155,8 @@ try {
   }
  }
 } catch (e6) {}
+
+
 
 },
 onDestroy: function() {
@@ -60089,58 +60152,3 @@ update: function(e) {}
 cc._RF.pop();
 }, {} ]
 }, {}, [ "cn", "ItemAchieve", "ItemAchieveLevel", "PanelAchieveTip", "PanelAchievement", "SceneAchievement", "ItemActivities", "ItemActivitiesBanner", "ItemActivitiesGift", "ItemActivitiesIcon", "ItemActivitiesImg", "PanelActivities", "PanelAnswerActivity", "PanelAnswerSucc", "PanelUserInfo", "Application", "Boot", "PanelHotfix", "StartUp", "Bag", "BagFight", "BagTip", "BagTipDesc", "BagTipEmpty", "BagTipLi", "DetailBuild", "DetailBuildWorld", "Exploring", "ItemBuildAcce", "ItemBuildDetail", "ItemBuildIcon", "ItemBuildList", "ItemForBuild", "ItemForProduct", "ItemLotteryIcon", "ItemProductAcce", "ItemProductDetail", "ItemTip", "ItemWebView", "PanelBuildDetail", "PanelHeaderTip", "PanelWorldBuildDetail", "PetTip", "WareHouse", "WareHouseIcon", "WareHouseLi", "WareHouseTip", "CampSkinMgr", "CampsiteADAwards", "ItemChallenge", "ItemColoredEggs", "PanelColoredEggsEdit", "PanelRoleSkin100404", "Config", "HY_KEY", "HY_PROFILE", "checkCheater", "profile_cn", "EscapeModel", "BoxEnd", "BoxEndRelic", "BoxProgress", "BoxReady", "FightEnd", "FightProgress", "FightReady", "FightShipwreckProgress", "ItemFlash", "ItemPickup", "PanelFightBox", "PanelFightCimelia", "PanelFightMaze", "PanelFightMonster", "PanelFightNpc", "PanelFightRes", "PanelFightSecret", "PanelFightSudden", "PanelFightTrap", "PanelNpcVisit", "FightSelect", "GuideCtrl", "HomeForEvent", "ItemCollection", "ItemLottery", "ItemTrap", "MapManager", "PanelAreaPot", "PanelAreaPotArrived", "PanelAreaPotDetail", "PanelCoinLottery", "PanelCoinPotArrived", "PanelCoinPotDetail", "PanelCollectionDetail", "PanelFightNpcTrade", "PanelLotteryPrize", "PanelNpcPotDetail", "PanelStorage", "PanelStorageIcon", "PanelTreasure", "WorldForArea", "WorldForFight", "WorldForMisty", "WorldForNight", "WorldMap", "WanbaItemIcon", "WanbaItemVipGift", "WanbaPanelVipGift", "PanelEagle", "PanelEagleFeature", "PanelEagleLogOrTip", "PanelEaglePlayAndFeed", "PanelEagleRename", "WidgetEagleGetIcon", "GameDefine", "EffectHomeNight", "HomeForNight", "ItemCoinIcon", "ItemGiftIcon", "ItemHeaderIcon", "ItemProductIcon", "ItemRelicIcon", "ItemStorageIcon", "ItemWareIcon", "ItemWorldProductIcon", "SceneHome", "PanelAlertBiology", "PanelAlertImageItem", "PanelAlertStory", "SceneImage", "PanelJungle", "PfbJungleItem", "ItemMail", "PanelMail", "PanelMailDetail", "PanelMailEdit", "PanelMailType", "PanelGetPower", "PanelWebView", "SceneMain", "UserProcotol", "ItemCoinNode", "MapCoinFlip", "PanelCoinFlip", "panelHanoiTower", "GameMain", "HeroPlayer", "PanelMonsterCave", "PanelMonsterTideEnter", "PanelMonsterTideFail", "PanelMonsterTideSuc", "defence", "gameBut", "mydefence", "myscore", "wolf", "PanelPuzzle", "HYAchieve", "HYActivities", "HYBag", "HYBagCache", "HYBuild", "HYChallenge", "HYCoin", "HYCommon", "HYData", "HYEagle", "HYEquip", "HYEvent", "HYFight", "HYFightBuff", "HYFightTriggerBuff", "HYGameHub", "HYJungle", "HYMail", "HYMission", "HYMonolog", "HYNature", "HYPet", "HYPlayer", "HYRoleSkin", "HYScholar", "HYStat", "HYTarot", "HYTask", "HYTechnology", "HYTime", "HYUserCtrl", "HYWarehouse", "HYWorld", "ItemBuddyList", "PanelBuddy", "PanelMoodLi", "PanelNoteMood", "PanelNotes", "PanelNotesOther", "PanelNotesPrimary", "PanelNotesWords", "PanelOtherLi", "PanelWordsLi", "ItemNotice", "PanelNotice", "PanelNoticeDetail", "PanelADBonus", "PanelADLottery", "PanelAchieveItem", "PanelCDKey", "PanelEscapeItem", "PanelLastWordsItem", "PanelRank", "PanelRankHelp", "PanelScoreItem", "PanelShade", "ItemFormula", "ItemRobotComp", "PanelFormula", "PanelRobotComp", "PanelRobotDetail", "PanelRobotSpin", "ItemLog100004", "PanelLog100004", "PanelRolePills", "PanelRoleSkin100004", "PanelTips100004", "SceneBeforGame", "SceneBootFake", "SceneChallenge", "SceneSelectRole", "SceneSelectTalent", "SceneWorld", "ItemBookInfo", "PanelScholarRecord", "PanelSelectBook", "ItemCoinAD", "PanelDailyDiscount", "SceneShop", "FallStoryMgr", "PanelStoryBtn", "PanelStoryFall", "PanelStoryFallChoose", "PanelStoryFallChosen", "PanelStoryFallEvent", "PanelStoryFallEvented", "PanelStoryFallFight", "PanelStoryFallGame", "PanelStoryFallImg", "PanelStoryFallScrollView", "PanelStoryFallText", "PanelStoryFight", "FallStoryCtrl", "StoryCtrl", "PanelTarotAtlas", "PanelTarotSel", "ItemTechRole", "ItemTechSkin", "ItemTechTalent", "ItemTechTalentBox", "ItemTechnologyProduct", "PanelSkin100003", "PanelSkin100303", "PanelTechExchange", "PanelTechRole", "PanelTechTalent", "PanelTechnology", "TemplateItemBuild", "PanelBloodBottle", "EffectForBat", "EffectForBuildFlash", "EffectForLabel", "ItemAdNative", "ItemChristmasStocking", "ItemForCloud", "ItemForGet", "ItemForLost", "ItemForPetInfo", "ItemLanguage", "ItemRelation", "ItemRole", "ItemRoleDesc", "ItemRoleSkin", "ItemSelectGift", "ItemShopCommodity", "ItemSignDay", "ItemSkin", "ItemSpriteEffect", "ItemState", "ItemTalent", "ItemTalentDesc", "ItemTalentForBag", "ItemTalentForChosen", "LayerTouchMask", "LocaleLabel", "LocaleSprite", "MultiScroll", "MultiScrollIdx", "PanelAgeTip", "PanelAideImg", "PanelAlert", "PanelAlertGift", "PanelAlertItems", "PanelAlertMiniGame", "PanelAlertSelect", "PanelAutoPause", "PanelBait", "PanelBaitIcon", "PanelBaitLi", "PanelBean", "PanelBeforeLoad", "PanelCg", "PanelDeath", "PanelDialog", "PanelFanKui", "PanelFishTip", "PanelFishing", "PanelFlash", "PanelFlee", "PanelFleeLi", "PanelFleeSuc", "PanelGift", "PanelGoldenEgg", "PanelGuide", "PanelHelp", "PanelIconTip", "PanelItemFriendHistory", "PanelItems", "PanelLanguage", "PanelLastWords", "PanelLimitDiscount", "PanelLimitTask", "PanelLinkage", "PanelLinkageHYRJ", "PanelLotteryTip", "PanelMainHeader", "PanelMainToolbar", "PanelMakeTrap", "PanelMonolog", "PanelMonologReview", "PanelMonologReviewItem", "PanelMonsterAtk", "PanelMoodAlert", "PanelNewHelp", "PanelNick", "PanelRankOld", "PanelRelicFind", "PanelRename", "PanelRevive", "PanelReviveItem", "PanelRichAlert", "PanelRightToast", "PanelSelectGift", "PanelSettings", "PanelShop", "PanelShopOut", "PanelShopSub", "PanelShopWareDetail", "PanelSign", "PanelSweep", "PanelTalentChosen", "PanelTalentTips", "PanelThanks", "PanelToast", "PanelTransition", "PanelTreasureMap", "PanelUserAuth", "PanelWerewolf", "WidgetAd", "WidgetRichEventEmiter", "PanelFightWreck", "AssetsLoader", "UIMgr", "DYADMgr", "DYAnalyze", "DYAudio", "DYCrypto", "DYDesign", "DYExtends", "DYHttpMgr", "DYIAPMgr", "DYLoader", "DYLoginMgr", "DYNotify", "DYProfile", "DYRealTime", "DYResolution", "DYShareMgr", "DYStat", "DYUIKiller", "DYUtils", "DY_KEY" ]);
-window.__modSpeedBtn = function(toolbar) {
-try {
-if (!toolbar || !toolbar.node) return;
-var bar = toolbar.node;
-if (bar.getChildByName("MOD_SPEED_BTN")) return;
-var btns = toolbar.nodButtons;
-var last = null;
-if (btns && btns.children && btns.children.length) last = btns.children[btns.children.length - 1];
-var pos = cc.p(0, 0);
-if (last) {
-try {
-var wp = last.convertToWorldSpaceAR(cc.p(0, 0));
-pos = bar.convertToNodeSpaceAR(wp);
-pos.x += (last.width || 60) / 2 + 40;
-} catch (e) {}
-}
-var btn = new cc.Node("MOD_SPEED_BTN");
-bar.addChild(btn);
-btn.setPosition(pos);
-btn.setContentSize(72, 72);
-var g = btn.addComponent(cc.Graphics);
-g.fillColor = cc.color(0, 0, 0, 170); g.circle(0, 0, 36); g.fill();
-g.strokeColor = cc.color(255, 80, 80, 255); g.lineWidth = 3; g.circle(0, 0, 36); g.stroke();
-var bl = btn.addComponent(cc.Label);
-bl.fontSize = 26; bl.string = "x1"; bl.color = cc.color(255, 70, 70);
-window.__speedLabel = bl;
-window.__loadIcon("Texture/MOD/speed_icon.png", function(tex) {
-try {
-var icon = new cc.Node("icon"); icon.parent = btn; icon.setContentSize(64, 64);
-var sp = icon.addComponent(cc.Sprite); sp.sizeMode = cc.Sprite.SizeMode.CUSTOM;
-sp.spriteFrame = new cc.SpriteFrame(tex);
-if (window.__speedLabel) window.__speedLabel.node.active = false;
-} catch (e) {}
-});
-var listener = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: false,
-onTouchBegan: function(touch, ev) {
-try {
-var loc = btn.convertToNodeSpace(touch.getLocation());
-if (loc.x >= -60 && loc.x <= 60 && loc.y >= -60 && loc.y <= 60) {
-var speeds = [1, 2, 3];
-window.__speedIdx = ((window.__speedIdx || 0) + 1) % 3;
-var sc = speeds[window.__speedIdx];
-cc.director.getScheduler().setTimeScale(sc);
-if (window.__speedLabel) { window.__speedLabel.node.active = true; window.__speedLabel.string = "x" + sc; }
-return true;
-}
-} catch (e) {}
-return false;
-},
-onTouchEnded: function() { try { if (window.__speedLabel) window.__speedLabel.node.active = false; } catch (e) {} }
-});
-cc.eventManager.addListener(listener, btn);
-window.__showMsg("speed btn installed in toolbar");
-} catch (e) { window.__showMsg("speed install ERR: " + e); }
-};

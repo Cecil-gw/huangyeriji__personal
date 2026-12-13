@@ -111,21 +111,14 @@ window.__loadIcon = function(path, cb) {
   });
  } catch (e) {}
 };
-window.__speedLog = function(m) {
- try {
-  var p = "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt";
-  var old = "";
-  try { if (jsb.fileUtils.isFileExist(p)) old = jsb.fileUtils.getStringFromFile(p) + "\n"; } catch (e) {}
-  jsb.fileUtils.writeStringToFile(old + m, p);
- } catch (e) {}
-};
 window.__makeSpeedBtn = function() {
  try {
   if (!window.cc || !cc.director) return;
   var scene = cc.director.getRunningScene && cc.director.getRunningScene();
   var root = (window.dy && dy.theRoot && dy.theRoot.node && dy.theRoot.node.parent) || cc.find("Canvas") || scene;
   if (!root || !root.addChild) return;
-  var parentNode = root.getChildByName("MOD_LOG_NODE") || root;
+  var panel = root.getChildByName("MOD_LOG_NODE");
+  var parentNode = panel || root;
   var btn = parentNode.getChildByName("MOD_SPEED_BTN");
   if (btn) { window.__speedBtn = btn; return; }
   btn = new cc.Node("MOD_SPEED_BTN");
@@ -134,22 +127,25 @@ window.__makeSpeedBtn = function() {
   var vs = cc.view.getVisibleSize();
   var w = vs.width || 720;
   var h = vs.height || 1280;
-  var pos = parentNode.getChildByName("MOD_LOG_VIEW") ? cc.p(w - 50, 42) : cc.p(w - 50, h - 42);
+  var pos = panel ? cc.p(w - 52, -46) : cc.p(w - 50, h - 42);
   btn.setPosition(pos);
-  btn.setContentSize(72, 72);
+  btn.setContentSize(76, 76);
   var g = btn.addComponent(cc.Graphics);
-  g.fillColor = cc.color(0, 0, 0, 170);
-  g.circle(0, 0, 36);
-  g.fill();
+  g.fillColor = cc.color(0, 0, 0, 175);
+  g.circle(0, 0, 36); g.fill();
+  g.strokeColor = cc.color(255, 90, 90, 255); g.lineWidth = 3; g.circle(0, 0, 36); g.stroke();
   var bl = btn.addComponent(cc.Label);
   bl.fontSize = 24;
   bl.string = "x1";
-  bl.color = cc.color(255, 70, 70);
+  bl.color = cc.color(255, 80, 80);
   window.__speedLabel = bl;
   window.__speedBtn = btn;
   window.__loadIcon("Texture/MOD/speed_icon.png", function(tex) {
    try {
-    var sp = btn.getComponent(cc.Sprite) || btn.addComponent(cc.Sprite);
+    var icon = new cc.Node("icon");
+    icon.parent = btn;
+    icon.setContentSize(64, 64);
+    var sp = icon.addComponent(cc.Sprite);
     sp.sizeMode = cc.Sprite.SizeMode.CUSTOM;
     sp.spriteFrame = new cc.SpriteFrame(tex);
     if (window.__speedLabel) window.__speedLabel.node.active = false;
@@ -159,12 +155,13 @@ window.__makeSpeedBtn = function() {
    onTouchBegan: function(touch, ev) {
     try {
      var loc = btn.convertToNodeSpace(touch.getLocation());
-     if (loc.x >= -60 && loc.x <= 60 && loc.y >= -60 && loc.y <= 60) {
+     if (loc.x >= -50 && loc.x <= 50 && loc.y >= -50 && loc.y <= 50) {
       var speeds = [1, 2, 3];
       window.__speedIdx = ((window.__speedIdx || 0) + 1) % 3;
       var sc = speeds[window.__speedIdx];
       cc.director.getScheduler().setTimeScale(sc);
       if (window.__speedLabel) { window.__speedLabel.node.active = true; window.__speedLabel.string = "x" + sc; }
+      window.__showMsg && window.__showMsg("speed = x" + sc);
       return true;
      }
     } catch (e) {}
@@ -173,65 +170,9 @@ window.__makeSpeedBtn = function() {
    onTouchEnded: function() { try { if (window.__speedLabel) window.__speedLabel.node.active = false; } catch (e) {} }
   });
   cc.eventManager.addListener(listener, btn);
-  window.__showMsg("speed btn created: " + pos.x + "," + pos.y);
- } catch (e) {}
-};
-window.__installSpeedBtn = function(toolbar) {
- try {
-  if (!toolbar || !toolbar.node) return;
-  var bar = toolbar.node;
-  if (bar.getChildByName("MOD_SPEED_BTN")) return;
-  var btns = toolbar.nodButtons;
-  var last = null;
-  if (btns && btns.children && btns.children.length) last = btns.children[btns.children.length - 1];
-  var pos = cc.p(0, 0);
-  if (last) {
-   try {
-    var wp = last.convertToWorldSpaceAR(cc.p(0, 0));
-    pos = bar.convertToNodeSpaceAR(wp);
-    pos.x += (last.width || 60) / 2 + 40;
-   } catch (e) {}
-  }
-  var btn = new cc.Node("MOD_SPEED_BTN");
-  bar.addChild(btn);
-  btn.setPosition(pos);
-  btn.setContentSize(72, 72);
-  var g = btn.addComponent(cc.Graphics);
-  g.fillColor = cc.color(0, 0, 0, 170); g.circle(0, 0, 36); g.fill();
-  g.strokeColor = cc.color(255, 80, 80, 255); g.lineWidth = 3; g.circle(0, 0, 36); g.stroke();
-  var bl = btn.addComponent(cc.Label);
-  bl.fontSize = 26; bl.string = "x1"; bl.color = cc.color(255, 70, 70);
-  window.__speedLabel = bl;
-  window.__loadIcon("Texture/MOD/speed_icon.png", function(tex) {
-   try {
-    var icon = new cc.Node("icon"); icon.parent = btn; icon.setContentSize(64, 64);
-    var sp = icon.addComponent(cc.Sprite); sp.sizeMode = cc.Sprite.SizeMode.CUSTOM;
-    sp.spriteFrame = new cc.SpriteFrame(tex);
-    if (window.__speedLabel) window.__speedLabel.node.active = false;
-   } catch (e) {}
-  });
-  var listener = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: false,
-   onTouchBegan: function(touch, ev) {
-    try {
-     var loc = btn.convertToNodeSpace(touch.getLocation());
-     if (loc.x >= -60 && loc.x <= 60 && loc.y >= -60 && loc.y <= 60) {
-      var speeds = [1, 2, 3];
-      window.__speedIdx = ((window.__speedIdx || 0) + 1) % 3;
-      var sc = speeds[window.__speedIdx];
-      cc.director.getScheduler().setTimeScale(sc);
-      if (window.__speedLabel) { window.__speedLabel.node.active = true; window.__speedLabel.string = "x" + sc; }
-      return true;
-     }
-    } catch (e) {}
-    return false;
-   },
-   onTouchEnded: function() { try { if (window.__speedLabel) window.__speedLabel.node.active = false; } catch (e) {} }
-  });
-  cc.eventManager.addListener(listener, btn);
-  window.__showMsg("speed btn installed in toolbar");
- } catch (e) { window.__showMsg("speed install ERR: " + e); }
-};
-window.__modInstall = function() {
+  window.__showMsg("speed btn ready at " + Math.round(pos.x) + "," + Math.round(pos.y) + " parent=" + (parentNode.name || "root"));
+ } catch (e) { window.__showMsg && window.__showMsg("speed btn ERR: " + e); }
+};window.__modInstall = function() {
  try {
   if (window.__hooksInstalled) return;
   window.__hooksInstalled = true;
@@ -239,7 +180,7 @@ window.__modInstall = function() {
   var genPatched = false;
   var iv = setInterval(function() {
    tries++;
-   try {
+      try {
     if (window.cc && cc.director && cc.loader) {
      window.__installRuntimeTrace();
      if (!cc.director.__modSceneHooked) {

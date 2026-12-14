@@ -1,3 +1,168 @@
+// Install before project.js reads mailbox and login data. Keep the running
+// session bound to its original slot until the engine actually restarts.
+window.installFiveSlots = function () {
+ "use strict";
+ var raw = cc.sys.localStorage, pointer = "HY_SLOT_SELECTED";
+ var keys = ["MOD_SAVE_BASE","MOD_SAVE_CORE","MOD_MAIL_STORE"];
+ var active = Number(raw.getItem(pointer)) || 1, frozen = false;
+ function check(i) { if ([1,2,3,4,5].indexOf(i)<0) throw Error("无效存档位"); }
+ check(active);
+ function key(i,k) {
+  check(i);
+  return i === 1 || keys.indexOf(k)<0 ? k : "HY_SLOT_"+i+"_"+k;
+ }
+ function read(i,k) { return raw.getItem(key(i,k)); }
+ function write(k,v) {
+  if(v == null) raw.removeItem(k); else raw.setItem(k,String(v));
+  if((raw.getItem(k) || "") !== (v == null ? "" : String(v))) throw Error("存储空间不足");
+ }
+ var store = {
+  getItem:function(k){return read(active,k);},
+  setItem:function(k,v){if(!frozen || keys.indexOf(k)<0) raw.setItem(key(active,k),v);},
+  removeItem:function(k){if(!frozen || keys.indexOf(k)<0) raw.removeItem(key(active,k));}
+ };
+ cc.sys.localStorage = store;
+ if(cc.sys.localStorage !== store) throw Error("无法加载存档位");
+ function name(i){return raw.getItem("HY_NAME_"+i) || "存档 "+i;}
+ function info(i){
+  var b=read(i,keys[0]), c=read(i,keys[1]);
+  if(!b && !c && !read(i,keys[2])) return "空存档";
+  try {
+   if(!b || !c || !JSON.parse(b)) return "数据不全";
+   var core=JSON.parse(JSON.parse(c)[0]);
+   if(!core) return "无冒险";
+   return "第 "+Math.max(1,Math.ceil((Number(core.timeline || 0)+Number(dy.config.START_TIMELINE || 0))/86400))+" 天";
+  } catch(e){return "数据异常";}
+ }
+ function save(){
+  if(window.HYData && HYData.base && HYData.trySave) {
+   HYData.trySave();
+   if(!read(active,keys[0]) || !read(active,keys[1])) throw Error("当前进度未保存");
+  }
+ }
+ function replace(i,values){
+  check(i);
+  if(i===active) throw Error("不能覆盖当前存档");
+  var before=keys.map(function(k){return read(i,k);});
+  try {keys.forEach(function(k,j){write(key(i,k),values[j]);});}
+  catch(e){keys.forEach(function(k,j){write(key(i,k),before[j]);});throw e;}
+ }
+ function restart(i){
+  check(i);
+  write(pointer,i);
+  frozen=true;
+  if(window.HYTime && HYTime.stop) HYTime.stop();
+  cc.game.restart();
+ }
+ function select(i){check(i);if(i!==active){save();restart(i);}}
+ function copy(i){
+  save();
+  var data=keys.map(function(k){return read(active,k);});
+  if(!data[0] || !data[1]) throw Error("当前没有可复制的存档");
+  replace(i,data);
+ }
+ function erase(i){replace(i,[]);write("HY_NAME_"+i,null);}
+ function rename(i,s){check(i);write("HY_NAME_"+i,String(s).trim().slice(0,6) || null);}
+ window.fiveSlots={active:active,info:info,select:select,copy:copy,erase:erase,rename:rename,name:name,
+  reload:function(){restart(active);}};
+ cc.log("[FiveSlots] loaded "+active);
+};
+
+window.mountFiveSlots = function(){
+ var scene=cc.director.getScene(), slots=window.fiveSlots;
+ if(!scene || !slots || scene._hasSlots) return;
+ function find(n){
+  var comp=n.getComponent("SceneMain");
+  if(comp && comp.btnNew) return comp;
+  for(var j=0;j<n.children.length;j++){var c=find(n.children[j]);if(c)return c;}
+ }
+ var main=find(scene);
+ if(!main) return;
+ var root=cc.find("Canvas") || main.node;
+ var width=cc.winSize.width,height=cc.winSize.height;
+ var ink=cc.color(59,43,32), paper=cc.color(237,223,193), dark=cc.color(63,47,36,248);
+ function node(parent,x,y,w,h){
+  var n=new cc.Node("SlotControl");parent.addChild(n);n.setPosition(x,y);n.setContentSize(w,h);return n;
+ }
+ function box(parent,x,y,w,h,color){
+  var n=node(parent,x,y,w,h);
+  var bg=node(n,-w/2,-h/2,w,h);bg.setAnchorPoint(0,0);
+  var g=bg.addComponent(cc.Graphics);g.fillColor=color;g.rect(0,0,w,h);g.fill();
+  return n;
+ }
+ function label(parent,x,y,text,size,color){
+  var n=node(parent,x,y,0,0),l=n.addComponent(cc.Label);
+  l.fontSize=size;l.lineHeight=size+6;l.string=text;n.color=color;return n;
+ }
+ function tap(n,fn){
+  n.on(cc.Node.EventType.TOUCH_START,function(e){e.stopPropagation();});
+  n.on(cc.Node.EventType.TOUCH_END,function(e){
+   e.stopPropagation();
+   try{fn();}catch(err){cc.log("[FiveSlots] "+err);HYCommon.toast(String(err),3);}
+  });
+ }
+ function button(parent,x,y,w,title,fn,selected){
+  var n=box(parent,x,y,w,62,selected?cc.color(127,69,42):dark);
+  label(n,0,0,title,26,paper);tap(n,fn);return n;
+ }
+ var overlay;
+ function close(){if(overlay){overlay.active=false;overlay.destroy();overlay=null;}}
+ function page(title){
+  close();
+  overlay=box(root,0,0,width*2,height*2,cc.color(0,0,0,165));overlay.zIndex=30000;
+  tap(overlay,function(){});
+  var panel=box(overlay,0,0,594,750,paper);
+  panel.setScale(Math.min(1,(width-24)/594,(height-32)/750));
+  label(panel,0,309,title,38,ink);
+  return panel;
+ }
+ function confirm(msg,fn){
+  var p=page("确认操作");
+  label(p,0,85,msg,26,ink);
+  button(p,-122,-100,208,"取消",list);
+  button(p,122,-100,208,"确定",function(){fn();list();},true);
+ }
+ function edit(i){
+  var p=page("重命名");
+  label(p,0,175,"点击下方输入名称，最多六个字",25,ink);
+  var field=box(p,0,55,440,85,cc.color(255,250,235));
+  var eb=field.addComponent(cc.EditBox);eb.maxLength=6;eb.fontSize=32;eb.fontColor=ink;eb.string=slots.name(i);
+  button(p,-122,-120,208,"取消",list);
+  button(p,122,-120,208,"保存",function(){slots.rename(i,eb.string);list();},true);
+ }
+ function manage(i){
+  var p=page(slots.name(i)), current=i===slots.active;
+  button(p,0,185,400,"重命名",function(){edit(i);});
+  if(current){
+   button(p,0,75,400,"导出当前存档",function(){close();window.__startExportGameSave();});
+   button(p,0,-35,400,"导入到当前存档",function(){close();window.__startImportGameSave();});
+  }else{
+   button(p,0,75,400,"复制当前进度到此处",function(){confirm("用当前进度覆盖「"+slots.name(i)+"」？",function(){slots.copy(i);});});
+   button(p,0,-35,400,"删除此存档",function(){confirm("永久删除「"+slots.name(i)+"」？",function(){slots.erase(i);});});
+  }
+  button(p,0,-265,220,"返回",list);
+ }
+ function list(){
+  var p=page("选择存档");
+  for(var i=1;i<=5;i++) (function(i){
+   var y=211-(i-1)*96, current=i===slots.active, state=slots.info(i);
+   label(p,-186,y+17,slots.name(i),25,ink);
+   label(p,-186,y-17,state,22,ink);
+   button(p,24,y,160,current?"当前使用":state==="空存档"?"新建":"切换",function(){
+    if(current)return close();
+    confirm("保存进度并重载「"+slots.name(i)+"」？",function(){slots.select(i);});
+   },current);
+   button(p,194,y,132,"管理",function(){manage(i);});
+  })(i);
+  label(p,0,-244,"切换后，选择继续游戏或新的开始",22,ink);
+  button(p,0,-310,210,"关闭",close);
+ }
+ var entry=button(root,width/2-101,height/2-344,176,"存档管理 "+slots.active,list);
+ entry.zIndex=100;
+ scene._hasSlots=true;
+ cc.log("[FiveSlots] menu ready");
+};
+
 (function () {
 
     'use strict';
@@ -571,12 +736,178 @@ window.__makeStrategyBtn = function() {
   btn.__modBound = true;
  } catch (e) {}
 };
+window.__hasStoragePermission = function() {
+ try { return jsb.reflection.callStaticMethod("com/dygame/common/ModSavePicker", "hasStoragePermission", "()Z"); } catch (e) {}
+ return false;
+};
+window.__requestStoragePermission = function() {
+ try { jsb.reflection.callStaticMethod("com/dygame/common/ModSavePicker","requestStoragePermission","()V"); }
+ catch(e) { HYCommon.toast("可通过系统文件选择器授权单个文件",2); }
+};
+window.__pickSave = function(action,expected,callback) {
+ if(window.__pickerBusy) return;
+ window.__pickerBusy = true;
+ var bridge = "com/dygame/common/ModSavePicker";
+ function finish(result) {
+  window.__pickerBusy = false;
+  callback(result === expected,result);
+ }
+ function poll(left) {
+  var result;
+  try { result = jsb.reflection.callStaticMethod(bridge,"getResult","()Ljava/lang/String;"); }
+  catch(e) { return finish("无法读取系统返回结果"); }
+  if(result) return finish(result);
+  if(!left) return finish("等待超时，请重试");
+  setTimeout(function(){poll(left-1);},300);
+ }
+ try { jsb.reflection.callStaticMethod(bridge,action,"()V"); }
+ catch(e) { return finish("无法打开系统文件选择器"); }
+ poll(1200);
+};
+window.__ensureStoragePermission = function(callback) {
+ if(!window.__pickerBusy) callback();
+};
+window.__writeSaveExportTemp = function() {
+ try {
+  if (window.HYData && HYData.trySave) HYData.trySave();
+  var values = {};
+  var keys = ["MOD_SAVE_BASE", "MOD_SAVE_CORE", "MOD_MAIL_STORE"];
+  for (var i = 0; i < keys.length; i++) {
+   var value = dy.stat.get(keys[i], "");
+   if (value !== "") values[keys[i]] = value;
+  }
+  if (!values.MOD_SAVE_BASE || !values.MOD_SAVE_CORE) {
+   HYCommon.toast("没有可导出的存档", 2);
+   return false;
+  }
+  var payload = {
+   format: "hyrjgd-local-save",
+   version: 1,
+   exportedAt: new Date().toString(),
+   values: values
+  };
+  var text = JSON.stringify(payload);
+  if (encodeURIComponent(text).replace(/%../g,"x").length > 8388608) throw Error("存档超过8 MB");
+  jsb.reflection.callStaticMethod("com/dygame/common/ModSavePicker","setExportText","(Ljava/lang/String;)V",text);
+  return text;
+ } catch (e) {
+  HYCommon.toast("导出失败：" + e, 2.5);
+  return false;
+ }
+};
+window.__startExportGameSave = function() {
+ window.__ensureStoragePermission(function() {
+  var text = window.__writeSaveExportTemp();
+  if (!text) return;
+  window.__pickSave("openExportPicker", "EXPORT_OK", function(ok, result) {
+   if (ok) HYCommon.alert("导出完成", "存档已保存到所选位置。", "确定");
+   else if (result === "CANCELLED") HYCommon.toast("已取消导出", 1.5);
+   else HYCommon.alert("导出失败", "系统未完成文件保存：" + result, "确定");
+  });
+ });
+};
+window.__importGameSave = function() {
+ try {
+  var text = "";
+  try {
+   text = jsb.reflection.callStaticMethod("com/dygame/common/ModSavePicker", "getImportText", "()Ljava/lang/String;");
+  } catch (e) {}
+  if (!text) throw Error("文件为空");
+  var payload = JSON.parse(text.trim());
+  if (payload && payload.values && (payload.format !== "hyrjgd-local-save" || payload.version !== 1)) throw Error("存档版本不支持");
+  var values = payload && payload.values ? payload.values : payload;
+  if (!values || !values.MOD_SAVE_BASE || !values.MOD_SAVE_CORE) {
+   HYCommon.alert("导入失败", "文件不是有效的存档导出文件", "确定");
+   return;
+  }
+  var keys = ["MOD_SAVE_BASE","MOD_SAVE_CORE"];
+  if (!("MOD_MAIL_STORE" in values)) values.MOD_MAIL_STORE = "[]"; keys.push("MOD_MAIL_STORE");
+  keys.forEach(function(k,i){
+   if(typeof values[k] !== "string") throw Error("存档格式错误");
+   var obj = JSON.parse(values[k]);
+   if(i ? !Array.isArray(obj) : (!obj || typeof obj !== "object" || Array.isArray(obj))) throw Error("存档内容无效");
+  });
+  HYCommon.alertSelect("导入存档","将覆盖当前进度，建议先导出备份。继续吗？","导入","取消",function(){
+   var old = [], n = 0;
+   try {
+    keys.forEach(function(k){ old.push(dy.stat.get(k,"")); });
+    while(n < keys.length) {
+     var k = keys[n++];
+     dy.stat.set(k,values[k]);
+     if(dy.stat.get(k,"") !== values[k]) throw Error("写入校验失败");
+    }
+   } catch(e) {
+    try { while(n) { n--; dy.stat.set(keys[n],old[n]); } }
+    catch(err) { return HYCommon.alert("恢复失败","请使用备份恢复存档","确定"); }
+    return HYCommon.alert("导入失败",String(e),"确定");
+   }
+   window.fiveSlots.reload();
+  },function(){});
+ } catch (e) {
+  HYCommon.toast("导入失败：" + e, 2.5);
+ }
+};
+window.__startImportGameSave = function() {
+ window.__ensureStoragePermission(function() {
+  window.__pickSave("openImportPicker", "IMPORT_OK", function(ok, result) {
+   if (ok) window.__importGameSave();
+   else if (result === "CANCELLED") HYCommon.toast("已取消导入", 1.5);
+   else HYCommon.alert("导入失败", "系统未完成文件读取：" + result, "确定");
+  });
+ });
+};
+window.__installSaveButtons = function(panel) {
+ try {
+  var root = panel && (panel.nodContainer || panel.node);
+  if (!root || root.getChildByName("MOD_SAVE_BUTTONS")) return;
+  var holder = new cc.Node("MOD_SAVE_BUTTONS");
+  holder.parent = root;
+  holder.zIndex = 9999;
+  holder.setPosition(0, -448);
+  var createButton = function(name, title, texture, x, handler) {
+   var btn = new cc.Node(name);
+   btn.parent = holder;
+   btn.setContentSize(190, 66);
+   btn.setPosition(x, 0);
+   var bg = btn.addComponent(cc.Graphics);
+   bg.fillColor = cc.color(232, 216, 187, 255);
+   bg.rect(0, 0, 190, 66); bg.fill();
+   bg.strokeColor = cc.color(58, 43, 33, 255);
+   bg.lineWidth = 3; bg.rect(0, 0, 190, 66); bg.stroke();
+   var iconNode = new cc.Node("icon");
+   iconNode.parent = btn;
+   iconNode.setPosition(-56, 0);
+   iconNode.setContentSize(60, 60);
+   var iconSprite = iconNode.addComponent(cc.Sprite);
+   iconSprite.sizeMode = cc.Sprite.SizeMode.CUSTOM;
+   window.__loadPackedTexture(texture, function(tex) {
+    try { iconSprite.spriteFrame = new cc.SpriteFrame(tex); } catch (e) {}
+   });
+   var label = new cc.Node("label");
+   label.parent = btn;
+   label.setPosition(24, 0);
+   var lb = label.addComponent(cc.Label);
+   lb.fontSize = 20;
+   lb.string = title;
+   label.color = cc.color(58, 43, 33, 255);
+   window.__addTouch(btn, handler);
+  };
+  createButton("MOD_IMPORT_SAVE", "导入", "save_import.png", -100, window.__startImportGameSave);
+  createButton("MOD_EXPORT_SAVE", "导出", "save_export.png", 100, window.__startExportGameSave);
+  if (!window.__hasStoragePermission() && !window.__savePermissionPrompted) {
+   window.__savePermissionPrompted = true;
+   window.__requestStoragePermission();
+  }
+ } catch (e) {
+  try { window.__showMsg("save buttons ERR: " + e); } catch (ignored) {}
+ }
+};
 window.__modInstall = function() {
  try {
   if (window.__hooksInstalled) return;
   window.__hooksInstalled = true;
-  var tries = 0;
   var genPatched = false;
+  var tries = 0;
   var iv = setInterval(function() {
    tries++;
       try {
@@ -782,7 +1113,12 @@ window.__modInstall();
             renderMode: 0
         };
 
+        window.installFiveSlots();
         cc.game.run(option, onStart);
+        setInterval(function(){
+          try { window.mountFiveSlots(); }
+          catch(err) { cc.log("[FiveSlots] mount "+err); }
+        },900);
     }
 
     if (window.jsb) {

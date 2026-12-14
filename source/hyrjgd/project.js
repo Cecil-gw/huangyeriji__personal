@@ -73,6 +73,16 @@ cb && cb(err);
 if (result === false) window.__showMsg && window.__showMsg("scene ERR: " + name);
 return result;
 };
+window.__roleLooks = {"1000": ["100001", "100002", "100003", "100004"], "1001": ["100101", "100102", "100103", "100104", "100105"], "1002": ["100201", "100202", "100203", "100204"], "1003": ["100301", "100302", "100303", "100304", "100305"], "1004": ["100401", "100402", "100403", "100404", "100405"]};
+window.__unlockRoleLooks = function(){
+ Object.keys(window.__roleLooks).forEach(function(role){
+  if(!HYData.get("base.unlock.role."+role)) HYData.set("base.unlock.role."+role,1);
+  window.__roleLooks[role].forEach(function(id){
+   var path="base.roleSkin."+role+"."+id;
+   if(!HYData.get(path)) HYData.set(path,"1");
+  });
+ });
+};
 window.__getTalentCount = function(id) {
 var key = id + "", count = 0, groups = HYData.get("core.talents") || {};
 for (var type in groups) {
@@ -90,10 +100,29 @@ for (var type in groups) {
 var slots = groups[type];
 if (slots instanceof Array) for (var i = 0; i < slots.length; i++) {
 var id = slots[i] + "";
-counts[id] = (counts[id] || 0) + 1;
+if (id !== "2000") counts[id] = (counts[id] || 0) + 1;
 }
 }
 for (var n = 2000; n <= 2023; n++) HYData.set("core.talent." + n, counts[n + ""] || 0);
+};
+
+window.__changeBagTalent = function(id,type,index) {
+ var old = HYPlayer.getTalents(type)[index];
+ var next = old == id ? "2000" : String(id);
+ var pairs = [["7003","7002"],["7006","7048"]];
+ var delta = pairs.map(function(pair){
+  return HYData.get("core.role."+pair[1]) - HYData.get("core.role."+pair[0]);
+ });
+ HYPlayer.setTalent(next,type,index);
+ HYPlayer.resetAttr();
+ pairs.forEach(function(pair,j){
+  var max = HYData.get("core.role."+pair[1]);
+  if (max > 0 && isFinite(delta[j])) {
+   var value = Math.min(max, Math.max(j ? 0 : 1,max-delta[j]));
+   HYData.set("core.role."+pair[0],value);
+  }
+ });
+ HYData.trySave();
 };
 
 window.__maxRoleTechLevels = function() {
@@ -17944,7 +17973,7 @@ var d = {};
 var seenTalent = {};
 for (var u in l) for (var _ = 0; _ < l[u].length; _++) {
 var h = l[u][_];
-if ((!a || h == a) && !seenTalent[h]) {
+if (+h !== 2000 && (!a || h == a) && !seenTalent[h]) {
 seenTalent[h] = 1;
 var f = HYTechnology.techTalent(h, "isBase");
 if (f) for (var m in f) {
@@ -18086,6 +18115,12 @@ t = [];
 for (var a = this.getTalentsOfType(e), n = a.length - 1; n >= 0; n--) HYData.get("core.talent." + a[n].tid) && t.push(a[n].tid);
 t.length <= 0 && t.push(2e3);
 HYData.set("core.talents." + e, t);
+}
+if (t.length < 3) {
+ t=t.slice();
+ while(t.length<3) t.push("2000");
+ HYData.set("core.talents."+e,t);
+ window.__syncTalentFlags();
 }
 return t;
 },
@@ -21221,8 +21256,16 @@ return o;
 var a = ~~HYData.get("base.technology.talent." + e);
 var count = window.__getTalentCount ? window.__getTalentCount(e) : 0;
 if (!count) count = ~~HYData.get("core.talent." + e);
+
 var profile = dy.profile.getById("Profiles/talent_profile", e);
-var effect = t ? profile.BASE_EFFECT ? profile.BASE_EFFECT[a] : {} : profile.EFFECT[a];
+var effect = t ? (profile.BASE_EFFECT || [])[a] || {} : (profile.EFFECT || [])[a] || [];
+// Stack multiplicative bonuses above their neutral value, and trade discounts on remaining cost.
+if (!t && count > 1) {
+ if (+e === 2022) return [100 * Math.pow(effect[0] / 100, count)];
+ if (+e === 2017) return [1 + (effect[0] - 1) * count];
+ if (+e === 2009) return [1 + (effect[0] - 1) * count, Math.min(1,effect[1]*count)];
+ if (+e === 2014 || +e === 2015 || +e === 2010) return [Math.min(100,effect[0]*count)];
+}
 var scale = function(v) {
 if (v instanceof Array) return v.map(scale);
 if (v && "object" == typeof v) {
@@ -28232,7 +28275,7 @@ dy.loader.setSpriteFrame(n.sprHead, i);
 var i = String.format("Texture/Locale/{0}/CreateRole/img_role_name_{1}", dy.cache.language, e);
 dy.loader.setSpriteFrame(n.sprRoleName, i);
 var o = dy.profile.cloneById("Profiles/shop_profile", "FOR_ACCOUNT")[t];
-n.labJob.string = o.JOB[dy.cache.language];
+n.labJob.string = o.JOB[dy.cache.language] + " · 原版";
 n.labDesc1.string = o.DESC1[dy.cache.language];
 n.labDesc2.string = o.DESC2[dy.cache.language];
 var r = HYData.get("base.unlock.role." + e);
@@ -28243,7 +28286,7 @@ n._laySkinBtn();
 _updateText: function(e) {
 var t = this, a = dy.profile.getById("Profiles/role_skin", t.mRoleId)[e];
 if (e == t.mRoleId) {
-t.labJob.string = t.mShopData.JOB[dy.cache.language];
+t.labJob.string = t.mShopData.JOB[dy.cache.language] + " · 原版";
 t.labDesc1.string = t.mShopData.DESC1[dy.cache.language];
 t.labDesc2.string = t.mShopData.DESC2[dy.cache.language];
 } else if (a) {
@@ -28264,6 +28307,9 @@ e.mSkin.unshift(e.mRoleId);
 e.mSkin.forEach(function(t, a) {
 var n = cc.instantiate(e.pfbItemRoleSkin);
 n.getComponent(n.name).init(t, a + 1, e.skinCallBack.bind(e));
+n.on(cc.Node.EventType.TOUCH_START, function(evt){evt.stopPropagation();});
+n.on(cc.Node.EventType.TOUCH_END, function(evt){evt.stopPropagation();});
+n.on(cc.Node.EventType.TOUCH_CANCEL, function(evt){evt.stopPropagation();});
 e.nodSkin.addChild(n);
 if (!a) {
 e.mCurSkin = n.getComponent(n.name);
@@ -28277,7 +28323,7 @@ var a = this;
 a.mCurSkin.changeUI(a.sprBlur);
 a.mCurSkin = t;
 a.mCurSkin.changeUI(a.sprFocus);
-dy.cache.roleSkin = e;
+dy.cache.roleSkin = e == a.mRoleId ? null : e;
 a._updateText(e);
 },
 buttonListener: function(t) {
@@ -29338,6 +29384,7 @@ t == dy.K_UPDATE_TALENT_IN_BAG && n._resetLayout();
 _resetLayout: function() {
 var e = this, t = HYPlayer.getTalents(e.talentType)[e.talentIdx];
 e.node.opacity = 128;
+for (var k=0;k<e.nodStar.children.length;k++) e.nodStar.children[k].active=false;
 e.sprLocked.node.active = !1;
 if (t) {
 e.node.opacity = 255;
@@ -29400,7 +29447,10 @@ var i = HYData.get("base.unlock.talent." + t);
 e.isUnlock = i;
 e.sprLock.node.active = !i;
 e.sprHead.node.opacity = i ? 255 : 128;
-e.labAct.string = i ? dy.i18n.t("S_435") : dy.i18n.t("S_436");
+var equipped = HYPlayer.getTalents(e.mTalentType)[e.mTalentIdx] == t;
+var stacks = window.__getTalentCount(t);
+if (stacks) e.labName.string += " ×" + stacks;
+e.labAct.string = equipped ? "卸下" : i ? (stacks ? "叠加" : "装备") : dy.i18n.t("S_436");
 e.mShopData = dy.utils.clone(dy.profile.getById("Profiles/shop_profile", "FOR_ACCOUNT")[a]);
 },
 layStar: function(e) {
@@ -29412,9 +29462,7 @@ buttonListener: function(t) {
 var a = this;
 t.target;
 if (a.isUnlock) {
-HYPlayer.setTalent(a.mTalentId, a.mTalentType, a.mTalentIdx);
-HYPlayer.resetAttr(null, 1);
-HYData.trySave();
+window.__changeBagTalent(a.mTalentId, a.mTalentType, a.mTalentIdx);
 dy.notify.post(dy.K_UPDATE_TALENT_IN_BAG);
 } else {
 if (dy.config.TALENTS_NO_SALE.indexOf(parseInt(a.mTalentId)) >= 0) {
@@ -38793,6 +38841,7 @@ t.tWidgetAd = new a();
 t.tWidgetAd.init(dy.config.AD_TYPE.LOADING);
 t.tWidgetAd.show();
 "000066" == dy.utils.channel() && (t.labKeFu.node.active = !1);
+window.__installSaveButtons && window.__installSaveButtons(t);
 },
 _hide: function() {
 var e = this, t = cc.moveTo(.3, cc.p(320, 580)), a = cc.scaleTo(.3, 0), n = cc.spawn(t, a), i = dy.destroySelf(e.node);
@@ -50025,7 +50074,7 @@ HYCommon.hideGame(this);
 HYCommon.showGame(this);
 
 try {
- for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ window.__unlockRoleLooks();
  for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
  HYData.set("base.technology.script.hasNum", 99999);
  HYData.set("base.technology.seniorScript.hasNum", 99999);
@@ -50035,10 +50084,7 @@ try {
  HYData.set("base.coin.robotCoin.num", 99999);
  try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
  
- var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
- for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
-  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
- }
+
  if (HYData.core) {
   var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
   for (var __t3 in __tg2) {
@@ -50706,7 +50752,7 @@ HYCommon.showGame(this);
 window.__showMsg && window.__showMsg("World.onLoad done");
 window.__maxRoleTechLevels && window.__maxRoleTechLevels();
 try {
- for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ window.__unlockRoleLooks();
  for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
  HYData.set("base.technology.script.hasNum", 99999);
  HYData.set("base.technology.seniorScript.hasNum", 99999);
@@ -50716,10 +50762,7 @@ try {
  HYData.set("base.coin.robotCoin.num", 99999);
  try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
  
- var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
- for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
-  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
- }
+
  if (HYData.core) {
   var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
   for (var __t3 in __tg2) {
@@ -51680,6 +51723,8 @@ mSelecting: null,
 onLoad: function() {
 var e = this;
 dy.resolution.init(720, 1280);
+window.__unlockRoleLooks();
+dy.cache.roleSkin=null;
 e.roles = [];
 var t = 0;
 e.schedule(function() {
@@ -51750,7 +51795,7 @@ var i = e.roles[a];
 if (i) {
 var o = i.getComponent("ItemRole");
 if (a != e.mLastIdx) {
-e.mRoleDesc.resetData(o.roleId, o.roleShopId, Object.keys(HYRoleSkin.getSkinList(o.roleId) || {}));
+e.mRoleDesc.resetData(o.roleId, o.roleShopId, window.__roleLooks[o.roleId].slice());
 e.mRoleDesc.show(.2, .2);
 e.mLastIdx = a;
 e.mLastShow = !0;
@@ -51772,6 +51817,9 @@ if ("ButtonConfirm" == a.name) {
 var n = t.mLastIdx || 0;
 HYData.cache.curRole = t.roles[n].getComponent("ItemRole").roleId;
 if (!HYData.get("base.unlock.role." + HYData.cache.curRole)) return;
+var chosen=t.mRoleDesc.mCurSkin;
+var looks=window.__roleLooks[HYData.cache.curRole];
+dy.cache.roleSkin = chosen && looks.indexOf(String(chosen.mId)) >= 0 ? String(chosen.mId) : null;
 a.getComponent(cc.Button).interactable = 0;
 HYCommon.transitionTo("SelectTalent", 1);
 } else "ButtonCancel" == a.name && window.__modLoadScene("Main");
@@ -52004,7 +52052,7 @@ HYData.set("base.challenge.diff", 0);
 }
 HYData.set("base.aliveTime.isSavePoint", 0);
 for (var o in HYData.cache.curTalents) HYPlayer.addTalent(HYData.cache.curTalents[o], o);
-if (dy.cache.roleSkin && dy.cache.roleSkin != HYData.cache.curRole) {
+if (dy.cache.roleSkin && window.__roleLooks[HYData.cache.curRole].indexOf(dy.cache.roleSkin)>=0) {
 HYRoleSkin.setCurSkin(dy.cache.roleSkin);
 HYRoleSkin.addSkinEffect(dy.cache.roleSkin);
 var r = dy.profile.getById("Profiles/role_skin", HYData.cache.curRole)[dy.cache.roleSkin];
@@ -52300,7 +52348,7 @@ HYCommon.hideGame(this);
 HYCommon.showGame(this);
 window.__showMsg && window.__showMsg("World.onLoad done");
 try {
- for (var __rid = 1001; __rid <= 1004; __rid++) HYData.set("base.unlock.role." + __rid, 1);
+ window.__unlockRoleLooks();
  for (var __tid = 2000; __tid <= 2023; __tid++) HYData.set("base.unlock.talent." + __tid, 1);
  HYData.set("base.technology.script.hasNum", 99999);
  HYData.set("base.technology.seniorScript.hasNum", 99999);
@@ -52310,10 +52358,7 @@ try {
  HYData.set("base.coin.robotCoin.num", 99999);
  try { jsb.fileUtils.writeStringToFile("unlock talent 2010=" + HYData.get("base.unlock.talent.2010") + " 2003=" + HYData.get("base.unlock.talent.2003"), "/sdcard/Android/data/com.tencent.tmgp.hyrjgd/files/speed_debug.txt"); } catch (e9) {}
  
- var __allskins = ["100001","100002","100003","100004","100101","100102","100103","100104","100105","100201","100202","100203","100204","100301","100302","100303","100304","100305","100401","100402","100403","100404","100405"];
- for (var __si2 = 0; __si2 < __allskins.length; __si2++) {
-  for (var __hh = 1000; __hh <= 1004; __hh++) HYData.set("base.roleSkin." + __hh + "." + __allskins[__si2], "1");
- }
+
  if (HYData.core) {
   var __tg2 = { "1": ["2001","2007","2008","2009","2010","2011","2023"], "2": ["2002","2005","2006","2012","2013","2014","2015","2016","2017"], "3": ["2003","2004","2018","2019","2020","2021","2022"] };
   for (var __t3 in __tg2) {

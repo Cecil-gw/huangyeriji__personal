@@ -1,8 +1,10 @@
 # 荒野日记 · 离线修改版
 
-本仓库收录《荒野日记》和《荒野日记：孤岛》的 Android 离线修改版。**v2026.12.14 仅更新《孤岛》**，增加五个存档位、文件导入导出、天赋叠加与卸下，并修正厨师解锁和皮肤列表。
+<img src="source/hyrjgd/icon.png" width="112" alt="孤岛新版启动图标">
 
-[下载孤岛 APK](https://github.com/Cecil-gw/huangyeriji__personal/releases/download/v2026.12.14/hyrjgd-v2026.12.14.apk) · [发布说明与校验文件](https://github.com/Cecil-gw/huangyeriji__personal/releases/tag/v2026.12.14) · [修改原理](source/hyrjgd/IMPLEMENTATION.md)
+本仓库收录《荒野日记》和《荒野日记：孤岛》的 Android 离线修改版。**v2026.12.14.1 更新了《孤岛》的桌面图标**，移除右下角渠道标识和白色边框。游戏逻辑及存档格式与上一版一致。
+
+[下载孤岛 APK](https://github.com/Cecil-gw/huangyeriji__personal/releases/download/v2026.12.14.1/hyrjgd-v2026.12.14.1.apk) · [发布说明与校验文件](https://github.com/Cecil-gw/huangyeriji__personal/releases/tag/v2026.12.14.1) · [修改原理](source/hyrjgd/IMPLEMENTATION.md)
 
 ## 先备份，再安装
 

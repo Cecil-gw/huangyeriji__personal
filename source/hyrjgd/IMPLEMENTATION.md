@@ -1,6 +1,10 @@
-# 《荒野日记：孤岛》v2026.12.14 修改原理
+# 《荒野日记：孤岛》v2026.12.14.1 修改原理
 
 从 [main.js](main.js) 的启动过程、[project.js](project.js) 的业务逻辑以及 [Android 文件桥接](android/ModSavePicker.smali) 三处可以追踪本次变更。下文的函数名可直接在文件内搜索。
+
+## 无水印启动图标
+
+本次保留人物与海岸，重新取景并去掉渠道角标和白边。[图标预览](icon.png) 对应 Android 清单中的 @mipmap/dy_icon。打包时替换 [资源目录](android/res/) 下 mdpi、hdpi、xhdpi、xxhdpi 四套 PNG，边长分别为 48、72、96、144 像素。对比上一版 APK 中 META-INF 以外每个文件的 SHA-256，只有这四个图标不同。已在 Android 12 上覆盖安装并启动。
 
 ## 启动与存档切换
 
@@ -40,6 +44,6 @@ ItemRoleDesc 把原版放在首位，皮肤按钮更新立绘、介绍和选中�
 
 安装前可在 PowerShell 中运行以下命令，与 Release 附件 SHA256SUMS.txt 比对。
 
-    Get-FileHash ./hyrjgd-v2026.12.14.apk -Algorithm SHA256
+    Get-FileHash ./hyrjgd-v2026.12.14.1.apk -Algorithm SHA256
 
 回归检查时建议用空存档测试复制、导入与删除，确保返回原位置后进度未变。将同一天赋装入三个槽位并逐层卸下，检查重启后的空位。最后在选角页依次切换厨师、其他角色和原版，检查名称和立绘是否一致。

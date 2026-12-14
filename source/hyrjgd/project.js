@@ -1,3 +1,67 @@
+window.shellRun = (function(){
+ function marker(id){
+  return "HY_SHELL_GAVE_UP_"+(window.fiveSlots ? window.fiveSlots.active : 1)+"_"+id;
+ }
+ function status(){
+  var c=window.HYData && HYData.core;
+  if(!c || !c.shellRunId) return "普通模式";
+  if(c.shellQuit || cc.sys.localStorage.getItem(marker(c.shellRunId))==="1") return "已放弃";
+  return "进行中";
+ }
+ function begin(enabled){
+  if(enabled) HYData.set("core.shellRunId",Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+ }
+ function deny(cost){
+  if(!(cost>0) || status()!=="进行中") return false;
+  HYCommon.toast("无贝壳挑战中，不能消费贝壳",2);
+  return true;
+ }
+ function quit(id){
+  if(status()!=="进行中" || HYData.core.shellRunId!==id) return;
+  cc.sys.localStorage.setItem(marker(id),"1");
+  HYData.set("core.shellQuit",1);
+  HYData.trySave();
+ }
+ function mount(panel,y){
+  var parent=panel.nodContainer || panel.node;
+  if(parent.getChildByName("ShellRunStatus")) return;
+  var btn=new cc.Node("ShellRunStatus");
+  btn.parent=parent;btn.zIndex=90;btn.setPosition(0,y);btn.setContentSize(410,58);
+  var back=new cc.Node("Background");back.parent=btn;back.setAnchorPoint(0,0);
+  back.setPosition(-205,-29);back.setContentSize(410,58);
+  var g=back.addComponent(cc.Graphics);g.fillColor=cc.color(65,50,38,246);g.rect(0,0,410,58);g.fill();
+  var text=new cc.Node("Title");text.parent=btn;
+  var label=text.addComponent(cc.Label);label.fontSize=26;label.lineHeight=32;
+  function refresh(){
+   var state=status();
+   text.color=state==="进行中"?cc.color(255,211,126):cc.color(246,230,200);
+   label.string="无贝壳挑战  ·  "+state+"  ›";
+  }
+  refresh();
+  btn.on(cc.Node.EventType.TOUCH_END,function(evt){
+   evt.stopPropagation();
+   var state=status();
+   if(state!=="进行中"){
+    HYCommon.alert("无贝壳挑战",state==="已放弃"?"本局已放弃挑战，无法重新开启。新开局时可再次参加。":"仅在新游戏确认天赋后可开启。挑战期间不能花费贝壳，倍速和天赋叠加仍可用。","知道了");
+    return;
+   }
+   var id=HYData.core.shellRunId;
+   HYCommon.alertSelect("无贝壳挑战","本局禁止消费贝壳。放弃后可以消费，但本局无法重新开启。","继续挑战","放弃挑战",function(){},function(){
+    HYCommon.alertSelect("确认放弃？","将永久结束本局的无贝壳挑战资格，游戏进度保留。","确认放弃","取消",function(){
+     quit(id);
+     if(cc.isValid(btn)) refresh();
+    },null,0.4);
+   });
+  });
+ }
+ function choose(start){
+  var chosen=false;
+  function resolve(active){if(chosen)return;chosen=true;start(active);}
+  HYCommon.alertSelect("无贝壳挑战","本局禁止花费贝壳。倍速和天赋叠加照常使用。仅开局可选，放弃后本局不能再开启。","开启挑战","普通开局",function(){resolve(true);},function(){resolve(false);},0.3);
+ }
+ return {status:status,begin:begin,deny:deny,quit:quit,mount:mount,choose:choose};
+})();
+
 
 window.__modMailStore = window.__modMailStore || [];
 try {
@@ -11844,6 +11908,7 @@ current: function() {
 return this.update(0);
 },
 update: function(e) {
+if(window.shellRun.deny(-Number(e))) return -1;
 var t = HYData.get("base.coinInfo"), a = 99999;
 (e = parseInt(e) || 0);
 if (a < 0 || 0 == e) return a;
@@ -24796,6 +24861,7 @@ var t = this, a = e.target;
 dy.audio.playEffect("click_wood");
 if ("btnClose" != a.name) {
 var n = HYCommon.getSafeCache("needed", 9999);
+if(window.shellRun.deny(n)) return;
 if (n < 0) {
 dy.http.saveCoinBuy(null, ~~t.mId, -1 * n, HYCoin.current() || 0, "cheat_coin_" + (t.type || "craft"));
 HYCoin.update(-1 * (HYCoin.current() || 0));
@@ -27235,6 +27301,7 @@ var t = this, a = e.target;
 dy.audio.playEffect("click_wood");
 if ("btnClose" != a.name) {
 var n = HYCommon.getSafeCache("needed", 9999);
+if(window.shellRun.deny(n)) return;
 if (n < 0) {
 dy.http.saveCoinBuy(null, ~~t.mId, -1 * n, HYCoin.current() || 0, "cheat_coin_shift");
 HYCoin.update(-1 * (HYCoin.current() || 0));
@@ -33535,6 +33602,7 @@ for (var n = Object.keys(t), i = 0; i < n.length; ++i) "4096" != n[i] && "4097" 
 return t;
 },
 _tryLoggerOnce: function(e, t) {
+if(!e && !t && window.shellRun.deny(600)) return;
 var a = this;
 if (HYCoin.current() < 600 && !e && !t) if (0 == a.nodTip1.active) {
 a.nodTip1.active = !0;
@@ -33601,6 +33669,7 @@ a.lblCost1.string = dy.i18n.t("S_300156");
 }
 },
 _tryLoggerTen: function() {
+if(window.shellRun.deny(5400)) return;
 var e = this;
 if (HYCoin.current() < 5400) if (0 == e.nodTip2.active) {
 e.nodTip2.active = !0;
@@ -38840,8 +38909,21 @@ var a = e("WidgetAd");
 t.tWidgetAd = new a();
 t.tWidgetAd.init(dy.config.AD_TYPE.LOADING);
 t.tWidgetAd.show();
-"000066" == dy.utils.channel() && (t.labKeFu.node.active = !1);
+if(t.labKeFu && t.labKeFu.node){
+ var label=t.labKeFu;
+ label.node.active=true;
+ label.fontSize=24;
+ label.string="修改版客服QQ：3485446086";
+ if(!label.node._hasContactCopy){
+  label.node._hasContactCopy=true;
+  label.node.on(cc.Node.EventType.TOUCH_END,function(evt){
+   evt.stopPropagation();
+   dy.utils.tryCopy("3485446086");
+  });
+ }
+}
 window.__installSaveButtons && window.__installSaveButtons(t);
+window.shellRun.mount(t,-364);
 },
 _hide: function() {
 var e = this, t = cc.moveTo(.3, cc.p(320, 580)), a = cc.scaleTo(.3, 0), n = cc.spawn(t, a), i = dy.destroySelf(e.node);
@@ -39165,6 +39247,7 @@ cc.sys.openURL(n.LINK);
 t._hide();
 return;
 }
+if(n.COIN_PRICE && window.shellRun.deny(dy.utils.decodePrice(n.COIN_PRICE))) return;
 t.btnBuy.node.active = !1;
 var i = HYCoin.current() || 0;
 if (n.COIN_PRICE) {
@@ -44024,6 +44107,7 @@ HYCommon.enableButton(e.btnRevive, !1);
 return;
 }
 n.COIN_PRICE = n.LIMIT[i].COIN_PRICE;
+if (n.COIN_PRICE && window.shellRun.deny(dy.utils.decodePrice(n.COIN_PRICE))) return;
 if (n.COIN_PRICE && dy.utils.decodePrice(n.COIN_PRICE) > HYCoin.current()) e.nodeCoinTips.active = !0; else {
 var o = -1 * dy.utils.decodePrice(n.COIN_PRICE);
 if (HYCoin.update(o) >= 0) {
@@ -45591,12 +45675,25 @@ var t = this;
 dy.notify.regObserver(t, t.onNotify, dy.K_RENAME);
 dy.notify.regObserver(t, t.onNotify, dy.K_CHANGE_LANGUAGE);
 HYChallenge.isChallenge() ? t.btnChallenge.node.active = 1 : t.btnChallenge.node.active = 0;
+window.shellRun.mount(t,-464);
 t._initAudio();
 var a = e("WidgetAd");
 t.tWidgetAd = new a();
 t.tWidgetAd.init(dy.config.AD_TYPE.LOADING);
 t.tWidgetAd.show();
-"000066" == dy.utils.channel() && (t.labKeFu.node.active = !1);
+if(t.labKeFu && t.labKeFu.node){
+ var label=t.labKeFu;
+ label.node.active=true;
+ label.fontSize=24;
+ label.string="修改版客服QQ：3485446086";
+ if(!label.node._hasContactCopy){
+  label.node._hasContactCopy=true;
+  label.node.on(cc.Node.EventType.TOUCH_END,function(evt){
+   evt.stopPropagation();
+   dy.utils.tryCopy("3485446086");
+  });
+ }
+}
 },
 _initAudio: function() {
 var e = this;
@@ -45996,6 +46093,7 @@ t.node.destroy();
 } else if ("ButtonConfirm" == a.name) {
 var n = HYCoin.current() || 0;
 if (t.tCoinPrice) {
+if(window.shellRun.deny(dy.utils.decodePrice(t.tCoinPrice)-1)) return;
 dy.utils.decodePrice(t.mData.COIN_PRICE) != dy.utils.decodePrice(t.tCoinPrice) - 1 && dy.http.saveCoinBuy(null, ~~t.mData.ID, dy.utils.decodePrice(t.mData.COIN_PRICE) || 0, HYCoin.current() || 0, "buy_cheat_" + t.tCoinPrice);
 if (dy.utils.decodePrice(t.tCoinPrice) - 1 > n) {
 if (0 == t.labSpecTip.node.active) {
@@ -52041,6 +52139,7 @@ a[n] = (a[n] || 0) + (e.mAdBuff.num || 0);
 var i = [ "7002", "7046", "7047", "7048" ].indexOf(n);
 i >= 0 && (a[[ "7003", "7004", "7005", "7006" ][i]] = a[n]);
 }
+window.shellRun.begin(e._shellEnabled);
 HYData.set("core.role", a);
 HYData.initSign();
 if (dy.cache.isChallenge) {
@@ -52088,8 +52187,11 @@ if (!HYData.get("base.unlock.talent." + o)) return;
 HYData.cache.curTalents[n + 1] = o;
 }
 a.getComponent(cc.Button).interactable = 0;
-t.mAdBuff && HYData.set("core.adBuff", t.mAdBuff);
-t._tryCreateRole();
+window.shellRun.choose(function(enabled){
+ t._shellEnabled=enabled;
+ t.mAdBuff && HYData.set("core.adBuff", t.mAdBuff);
+ t._tryCreateRole();
+});
 } else if ("ButtonCancel" == a.name) window.__modLoadScene("SelectRole"); else if ("btnAd" == a.name) {
 t.nodAdBonus.active = 0;
 t.tWidgetAd && t.tWidgetAd.show(function() {
@@ -55578,7 +55680,7 @@ S_667: "赠送记录",
 S_668: "接收记录",
 S_669: "暂无赠送记录",
 S_670: "暂无接收记录",
-S_671: "连接更新服务器失败，是否暂时跳过本次更新？(建议稍后尝试更新到最新版本，以体验最新内容，如果依旧失败可联系客服QQ2869520973)",
+S_671: "连接更新服务器失败，是否暂时跳过本次更新？(建议稍后尝试更新到最新版本，以体验最新内容，如果依旧失败可联系修改版客服QQ：3485446086)",
 S_672: "当前网速较慢，请切换wifi或4g后再次尝试",
 S_673: "抵挡夜袭",
 S_674: "这个夜晚有敌人袭击了你的营地，你将会损失物资及建筑耐久，但是你可以通过观看一次广告来抵挡这次袭击。",
@@ -56044,7 +56146,7 @@ S_100038: "必得\n天赋 或 图纸 或 求生精选",
 S_100039: "证件号码非法",
 S_100040: "身份验证失败",
 S_100041: "贝壳 +{0}",
-S_100042: "客服邮箱: survivalfb@dayukeji.com",
+S_100042: "修改版客服QQ：3485446086",
 S_400001: "血量为",
 S_400002: "速度为 ",
 S_400003: "待入侵数量  :",
@@ -60359,13 +60461,13 @@ NEXT: "确定"
 },
 "4015": {
 TITLE: "错误4015",
-MSG: "疑似存在可疑行为 \n如有疑问，请联系客服QQ：2869520973 ",
+MSG: "疑似存在可疑行为 \n如有疑问，请联系修改版客服QQ：3485446086 ",
 DESC: "帐号被封",
 NEXT: "确定"
 },
 "4016": {
 TITLE: "错误4016",
-MSG: "核心信息验证错误，请加QQ群511636663联系客服",
+MSG: "核心信息验证错误，请联系修改版客服QQ：3485446086",
 DESC: "Base数据校验失败",
 NEXT: "确定"
 }

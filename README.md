@@ -2,9 +2,17 @@
 
 <img src="source/hyrjgd/icon.png" width="112" alt="孤岛新版启动图标">
 
-本仓库收录《荒野日记》和《荒野日记：孤岛》的 Android 离线修改版。**v2026.12.14.1 更新了《孤岛》的桌面图标**，移除右下角渠道标识和白色边框。游戏逻辑及存档格式与上一版一致。
+本仓库收录《荒野日记》和《荒野日记：孤岛》的 Android 离线修改版。**v2026.12.14.2 为《孤岛》新增「无贝壳挑战」**，保留五存档、天赋叠加和无水印图标。
 
-[下载孤岛 APK](https://github.com/Cecil-gw/huangyeriji__personal/releases/download/v2026.12.14.1/hyrjgd-v2026.12.14.1.apk) · [发布说明与校验文件](https://github.com/Cecil-gw/huangyeriji__personal/releases/tag/v2026.12.14.1) · [修改原理](source/hyrjgd/IMPLEMENTATION.md)
+[下载孤岛 APK](https://github.com/Cecil-gw/huangyeriji__personal/releases/download/v2026.12.14.2/hyrjgd-v2026.12.14.2.apk) · [发布说明与校验文件](https://github.com/Cecil-gw/huangyeriji__personal/releases/tag/v2026.12.14.2) · [修改原理](source/hyrjgd/IMPLEMENTATION.md)
+
+## 无贝壳挑战
+
+在「新的开始」中确认天赋后，选择「开启挑战」或「普通开局」。已有进度默认普通模式，不会自动参加。
+
+- 挑战期间不能花贝壳补材料、加速生产、购物、抽奖或复活。免费操作、游戏倍速和天赋叠加仍可用。
+- 设置中可查看状态。放弃需要二次确认，**放弃后本局不能重新开启**。下一局可以重新选择。
+- 这是本地自律挑战，不提供跨设备的资格认证。修改版客服 QQ 为 3485446086，可在设置中点按复制。
 
 ## 先备份，再安装
 

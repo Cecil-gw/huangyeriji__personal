@@ -1,10 +1,18 @@
-# 《荒野日记：孤岛》v2026.12.14.1 修改原理
+# 《荒野日记：孤岛》v2026.12.14.2 修改原理
 
 从 [main.js](main.js) 的启动过程、[project.js](project.js) 的业务逻辑以及 [Android 文件桥接](android/ModSavePicker.smali) 三处可以追踪本次变更。下文的函数名可直接在文件内搜索。
 
+## 无贝壳挑战与客服入口
+
+确认天赋后由 shellRun.choose 询问开局方式。创建角色时，挑战局在 core.shellRunId 记录本局标识。普通局与旧存档没有标识，不能中途加入。两处设置面板调用 shellRun.mount 展示状态，放弃后写入 core.shellQuit 并保存进度。本机还按存档编号和本局标识记录放弃状态，避免同一位置读回旧备份后恢复资格。换设备、换位置或清除本地数据后，该额外记录不随备份迁移。
+
+贝壳购买、补料、付费加速、抽奖和复活在发放物品或请求奖励前检查消费。HYCoin.update 对挑战中的负数更新再做一次拦截。免费抽奖、倍速与天赋逻辑不受影响。
+
+运行 node source/hyrjgd/test_challenge.cjs 可检查普通局、挑战局、放弃、恢复备份与切换存档。测试使用模拟存储，实机已确认覆盖安装和主界面启动，尚未逐项验证消费界面。客服号码同时更新在脚本和两份设置界面资源中。
+
 ## 无水印启动图标
 
-本次保留人物与海岸，重新取景并去掉渠道角标和白边。[图标预览](icon.png) 对应 Android 清单中的 @mipmap/dy_icon。打包时替换 [资源目录](android/res/) 下 mdpi、hdpi、xhdpi、xxhdpi 四套 PNG，边长分别为 48、72、96、144 像素。对比上一版 APK 中 META-INF 以外每个文件的 SHA-256，只有这四个图标不同。已在 Android 12 上覆盖安装并启动。
+图标保留人物与海岸，重新取景并去掉渠道角标和白边。[图标预览](icon.png) 对应 Android 清单中的 @mipmap/dy_icon。打包时替换 [资源目录](android/res/) 下 mdpi、hdpi、xhdpi、xxhdpi 四套 PNG，边长分别为 48、72、96、144 像素。图标更新时对比当时的旧版 APK 中 META-INF 以外每个文件的 SHA-256，只有这四个图标不同。已在 Android 12 上覆盖安装并启动。
 
 ## 启动与存档切换
 
@@ -44,6 +52,6 @@ ItemRoleDesc 把原版放在首位，皮肤按钮更新立绘、介绍和选中�
 
 安装前可在 PowerShell 中运行以下命令，与 Release 附件 SHA256SUMS.txt 比对。
 
-    Get-FileHash ./hyrjgd-v2026.12.14.1.apk -Algorithm SHA256
+    Get-FileHash ./hyrjgd-v2026.12.14.2.apk -Algorithm SHA256
 
 回归检查时建议用空存档测试复制、导入与删除，确保返回原位置后进度未变。将同一天赋装入三个槽位并逐层卸下，检查重启后的空位。最后在选角页依次切换厨师、其他角色和原版，检查名称和立绘是否一致。
